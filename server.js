@@ -62,10 +62,18 @@ const linkRede = () => { const ip = ipsRede()[0]; return ip ? `http://${ip}:${PO
 let linkPublico = null;
 let tunel = null;
 
+function acharCloudflared() {
+  const locais = [
+    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'cloudflared', 'cloudflared.exe'),
+    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'cloudflared', 'cloudflared.exe'),
+    path.join(ROOT, 'cloudflared.exe'),
+  ];
+  return locais.find((p) => fs.existsSync(p)) || 'cloudflared';
+}
 function abrirTunel() {
   if (config.tunel === false) return;
   try {
-    tunel = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { windowsHide: true });
+    tunel = spawn(acharCloudflared(), ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { windowsHide: true });
   } catch { return; }
   const ler = (buf) => {
     const m = String(buf).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
