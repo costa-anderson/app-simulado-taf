@@ -59,7 +59,8 @@ mudouDesdeBackup = true; backup(); // cópia do estado de quando o servidor ligo
 const ipsRede = () => Object.values(os.networkInterfaces()).flat()
   .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
 const linkRede = () => { const ip = ipsRede()[0]; return ip ? `http://${ip}:${PORT}` : `http://localhost:${PORT}`; };
-let linkPublico = null;
+// LINK_PUBLICO: reaproveita um túnel que já está rodando (ex.: depois de reiniciar o servidor)
+let linkPublico = process.env.LINK_PUBLICO || null;
 let tunel = null;
 
 function acharCloudflared() {
@@ -71,7 +72,7 @@ function acharCloudflared() {
   return locais.find((p) => fs.existsSync(p)) || 'cloudflared';
 }
 function abrirTunel() {
-  if (config.tunel === false) return;
+  if (config.tunel === false || process.env.TUNEL === '0') return;
   try {
     tunel = spawn(acharCloudflared(), ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { windowsHide: true });
   } catch { return; }
@@ -266,10 +267,18 @@ async function api(req, res, url) {
     const cand = db.candidatos.find((c) => c.id === url.pathname.split('/').pop());
     if (!cand) return json(res, 404, { erro: 'Candidato não encontrado.' });
     const b = await lerBody(req);
-    if (['M', 'F'].includes(b.prova)) {
-      cand.prova = b.prova;
-      for (const k of Object.keys(cand.resultados)) if (!campoValido(cand, k)) delete cand.resultados[k];
-    }
+    const nome = b.nome === undefined ? cand.nome : String(b.nome).trim().replace(/\s+/g, ' ');
+    const telefone = b.telefone === undefined ? cand.telefone : String(b.telefone).replace(/\D/g, '');
+    const sexo = b.sexo === undefined ? cand.sexo : b.sexo;
+    const prova = sexo === 'I' ? (b.prova || cand.prova) : sexo;
+    if (nome.length < 3 || nome.length > 80) return json(res, 400, { erro: 'Digite o nome completo.' });
+    if (telefone.length < 10 || telefone.length > 11) return json(res, 400, { erro: 'Telefone com DDD, só números (10 ou 11 dígitos).' });
+    if (!['M', 'F', 'I'].includes(sexo)) return json(res, 400, { erro: 'Escolha o sexo.' });
+    if (!['M', 'F'].includes(prova)) return json(res, 400, { erro: 'Escolha a tabela de prova.' });
+    const outro = db.candidatos.find((c) => c.id !== cand.id && c.telefone === telefone);
+    if (outro) return json(res, 409, { erro: 'Esse telefone já é do candidato #' + String(outro.num).padStart(3, '0') + ' (' + outro.nome + ').' });
+    Object.assign(cand, { nome, telefone, sexo, prova });
+    for (const k of Object.keys(cand.resultados)) if (!campoValido(cand, k)) delete cand.resultados[k];
     salvar();
     return json(res, 200, cand);
   }

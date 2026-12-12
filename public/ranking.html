@@ -182,9 +182,13 @@
     }) : []));
 
     const linhas = [];
+    if (ord.some(completo)) {
+      const h = document.createElement('div'); h.className = 'grupo';
+      h.textContent = 'Classificação completa · ' + ord.filter(completo).length;
+      linhas.push(h);
+    }
     let avisouIncompleto = false;
     ord.forEach((c) => {
-      if (topo.includes(c)) return;
       if (!completo(c) && !avisouIncompleto) {
         avisouIncompleto = true;
         const h = document.createElement('div'); h.className = 'grupo';

@@ -48,23 +48,44 @@
     <button class="voltar" id="voltar" type="button">← Lista</button>
     <div class="cab-cand">
       <div class="n" id="cNum"></div>
-      <div style="min-width:0">
+      <div style="min-width:0;flex:1">
         <h2 id="cNome" style="overflow-wrap:anywhere"></h2>
         <div class="muted" id="cInfo" style="font-size:14px"></div>
       </div>
+      <button class="editar" id="editarAtual" type="button" aria-label="Editar cadastro">✎</button>
     </div>
     <div class="card" id="exercicios"></div>
     <div id="corrida"></div>
     <div class="estado salvo" id="estadoGeral" style="text-align:center;font-size:14px"></div>
     <a class="btn destaque" id="proximo" href="#" style="margin-top:14px">Próximo candidato</a>
-    <div class="card" style="margin-top:24px">
-      <div class="muted" style="font-size:14px;margin-bottom:10px">Tabela de índices deste candidato</div>
-      <div class="seg" id="trocaProva">
-        <button type="button" data-v="M">Masculina</button>
-        <button type="button" data-v="F">Feminina</button>
+  </section>
+
+  <!-- EDITAR CADASTRO -->
+  <section id="telaEditar" class="oculto">
+    <button class="voltar" id="voltarEditar" type="button">← Lista</button>
+    <h1>Editar cadastro <span id="eNum" class="muted"></span></h1>
+    <form id="formEditar" class="card" novalidate>
+      <label class="lb" for="eNome">Nome completo</label>
+      <input type="text" id="eNome" maxlength="80" autocomplete="off">
+      <label class="lb" for="eTel">Telefone (WhatsApp)</label>
+      <input type="tel" id="eTel" inputmode="numeric" maxlength="16" autocomplete="off">
+      <label class="lb">Sexo</label>
+      <div class="seg" id="eSexo">
+        <button type="button" data-v="M">Masculino</button>
+        <button type="button" data-v="F">Feminino</button>
+        <button type="button" data-v="I">Indefinido</button>
       </div>
-      <button class="btn sec peq" id="excluir" type="button" style="margin-top:14px;color:var(--danger)">Excluir cadastro</button>
-    </div>
+      <div id="eProvaArea">
+        <label class="lb">Tabela de prova</label>
+        <div class="seg" id="eProva">
+          <button type="button" data-v="M">Masculina</button>
+          <button type="button" data-v="F">Feminina</button>
+        </div>
+      </div>
+      <div id="eErro" class="erro oculto" role="alert"></div>
+      <button class="btn destaque" type="submit" style="margin-top:16px">Salvar alterações</button>
+    </form>
+    <button class="btn sec peq" id="excluir" type="button" style="color:var(--danger);width:100%">Excluir cadastro</button>
   </section>
 </main>
 
@@ -78,7 +99,7 @@
   let filtro = 'todos';
 
   function mostrar(tela) {
-    for (const t of ['telaPin', 'telaLista', 'telaCand']) $(t).classList.toggle('oculto', t !== tela);
+    for (const t of ['telaPin', 'telaLista', 'telaCand', 'telaEditar']) $(t).classList.toggle('oculto', t !== tela);
     window.scrollTo(0, 0);
   }
   const exerciciosDe = (c) => cfg.provas[c.prova].exercicios;
@@ -133,7 +154,10 @@
         el('span', { className: 'badge', textContent: c.prova }),
         el('span', { className: 'prog' + (f === t ? ' full' : ''), textContent: f + '/' + t }));
       b.addEventListener('click', () => abrir(c.id));
-      return b;
+      const ed = el('button', { type: 'button', className: 'editar', textContent: '✎' });
+      ed.setAttribute('aria-label', 'Editar ' + c.nome);
+      ed.addEventListener('click', () => editar(c.id));
+      return el('div', { className: 'linha-wrap' }, b, ed);
     });
     if (!l.length) linhas.push(el('p', { className: 'muted', textContent: candidatos.length ? 'Ninguém encontrado com essa busca.' : 'Ainda não tem candidatos cadastrados.' }));
     $('lista').replaceChildren(...linhas);
@@ -156,7 +180,6 @@
     $('cNum').textContent = fmtNum(atual.num);
     $('cNome').textContent = atual.nome;
     $('cInfo').textContent = SEXO[atual.sexo] + ' · prova ' + cfg.provas[atual.prova].nome.toLowerCase();
-    $('trocaProva').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === atual.prova));
     $('estadoGeral').textContent = '';
     desenhar();
     mostrar('telaCand');
@@ -302,13 +325,56 @@
     $('corrida').replaceChildren(cartaoCorrida());
   }
 
-  $('trocaProva').addEventListener('click', async (e) => {
-    const b = e.target.closest('button'); if (!b || b.dataset.v === atual.prova) return;
-    if (!confirm('Trocar a tabela para ' + cfg.provas[b.dataset.v].nome.toLowerCase() + '? Resultados de exercícios que não existem na outra tabela serão apagados.')) return;
+  // ---------- EDITAR ----------
+  let eSexo = null, eProva = null, voltarPara = 'telaLista';
+  function marcar(grupo, v) { $(grupo).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+  function fmtTel(d) {
+    d = String(d).replace(/\D/g, '').slice(0, 11);
+    if (d.length <= 2) return d;
+    if (d.length <= 7) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    return '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4);
+  }
+  function editar(id) {
+    atual = candidatos.find((c) => c.id === id);
+    if (!atual) return;
+    voltarPara = $('telaCand').classList.contains('oculto') ? 'telaLista' : 'telaCand';
+    pararTimers();
+    $('eNum').textContent = fmtNum(atual.num);
+    $('eNome').value = atual.nome;
+    $('eTel').value = fmtTel(atual.telefone);
+    eSexo = atual.sexo; eProva = atual.prova;
+    marcar('eSexo', eSexo); marcar('eProva', eProva);
+    $('eProvaArea').classList.toggle('oculto', eSexo !== 'I');
+    $('eErro').classList.add('oculto');
+    mostrar('telaEditar');
+  }
+  $('editarAtual').addEventListener('click', () => editar(atual.id));
+  $('voltarEditar').addEventListener('click', () => { if (voltarPara === 'telaCand') abrir(atual.id); else mostrar('telaLista'); });
+  $('eTel').addEventListener('input', (e) => { e.target.value = fmtTel(e.target.value); });
+  $('eSexo').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    eSexo = b.dataset.v; marcar('eSexo', eSexo);
+    if (eSexo !== 'I') { eProva = eSexo; marcar('eProva', eProva); }
+    $('eProvaArea').classList.toggle('oculto', eSexo !== 'I');
+  });
+  $('eProva').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    eProva = b.dataset.v; marcar('eProva', eProva);
+  });
+  $('formEditar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const erro = (m) => { $('eErro').textContent = m; $('eErro').classList.remove('oculto'); };
+    const nome = $('eNome').value.trim(), telefone = $('eTel').value.replace(/\D/g, '');
+    if (nome.split(/\s+/).length < 2) return erro('Digite nome e sobrenome.');
+    if (telefone.length < 10) return erro('Digite o telefone com DDD.');
+    const novaProva = eSexo === 'I' ? eProva : eSexo;
+    if (novaProva !== atual.prova && Object.keys(atual.resultados).length &&
+        !confirm('A tabela vai mudar para ' + cfg.provas[novaProva].nome.toLowerCase() + '. Resultados de exercícios que não existem nela serão apagados. Continuar?')) return;
     try {
-      Object.assign(atual, await api('PATCH', '/api/candidatos/' + atual.id, { prova: b.dataset.v }));
-      abrir(atual.id);
-    } catch (err) { alert(err.message); }
+      Object.assign(atual, await api('PATCH', '/api/candidatos/' + atual.id, { nome, telefone, sexo: eSexo, prova: novaProva }));
+      await carregarLista();
+      if (voltarPara === 'telaCand') abrir(atual.id); else mostrar('telaLista');
+    } catch (err) { erro(err.message); }
   });
   $('excluir').addEventListener('click', async () => {
     if (!confirm('Excluir ' + atual.nome + ' (' + fmtNum(atual.num) + ') e todos os resultados? Não dá para desfazer.')) return;
