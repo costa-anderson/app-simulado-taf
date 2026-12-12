@@ -197,3 +197,100 @@ td.v { font-variant-numeric: tabular-nums; font-weight: 800; }
 .barra-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .selo { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); vertical-align: 2px; white-space: nowrap; }
 .dlg-corpo li.abaixo { color: var(--danger); }
+
+/* ===================== Responsivo ===================== */
+/* telas de celular: tudo mais compacto para caber numa tela só */
+body { font-size: 16px; }
+header.topo { padding: 8px 12px; gap: 8px; }
+.logo { width: 38px; height: 38px; }
+.logo img { width: 34px; height: 34px; }
+.titulo b { font-size: 16px; }
+.tema { width: 38px; height: 38px; font-size: 16px; }
+main { padding: 10px 14px 28px; }
+.voltar { margin-bottom: 4px; font-size: 14px; }
+h1 { font-size: clamp(20px, 5.6vw, 24px); }
+p.sub { font-size: 14px; margin-bottom: 10px; }
+.card { padding: 12px 14px; margin-bottom: 10px; }
+label.lb { margin: 10px 0 5px; font-size: 15px; }
+input[type=text], input[type=tel], input[type=number], input[type=password], input[type=search] { height: 48px; font-size: 17px; }
+.seg button { min-height: 44px; font-size: 14px; }
+.btn { height: 50px; font-size: 17px; }
+.btn.peq { height: 40px; font-size: 14px; }
+
+/* início: ocupa a tela inteira sem rolar */
+body.inicio { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body.inicio main { flex: 1; display: flex; flex-direction: column; gap: 10px; width: 100%; padding-top: 14px; }
+.hero { padding: clamp(14px, 3.5dvh, 28px) 16px clamp(16px, 3.5dvh, 30px); }
+.hero .logos { margin-bottom: clamp(6px, 1.5dvh, 14px); gap: 12px; }
+.hero .logo { width: clamp(64px, min(22vw, 12dvh), 104px); height: clamp(64px, min(22vw, 12dvh), 104px); }
+.hero .logo img { width: 92%; height: 92%; }
+.hero b { font-size: clamp(21px, 6vw, 28px); }
+.hero .tema { top: 10px; right: 10px; }
+.grande { margin: 0; padding: clamp(12px, 2.2dvh, 18px) 16px; font-size: 18px; gap: 14px; }
+.grande .ic { width: 46px; height: 46px; font-size: 21px; }
+.botoes { display: flex; flex-direction: column; gap: 10px; }
+.compartilhar { display: none; margin: 0; }
+.partilha-movel { display: flex; justify-content: center; margin-top: auto; }
+
+/* avaliador: linhas de exercício enxutas */
+.cab-cand { margin-bottom: 8px; gap: 10px; }
+.cab-cand .n { font-size: 28px; }
+.cab-cand h2 { font-size: 17px; }
+.ex { grid-template-columns: minmax(0, 1fr) 44px 58px 44px; gap: 6px; padding: 8px 0; }
+.ex .nm { font-size: 15px; }
+.ex .nm small { font-size: 11.5px; line-height: 1.3; }
+.ex button.pm { height: 48px; font-size: 24px; border-radius: 10px; }
+.ex input { height: 48px; font-size: 23px; }
+.crono { margin-top: 3px; padding: 2px 8px; font-size: 11.5px; }
+.tempo { margin-top: 8px; }
+.tempo input, .metros input { font-size: 22px; }
+.linha { padding: 10px 12px; font-size: 16px; }
+.linha .n { font-size: 17px; min-width: 46px; }
+
+/* ranking: cabeçalho curto, nomes numa linha só */
+.abas { margin-bottom: 8px; }
+.abas button { padding: 8px 0; font-size: 14px; }
+.filtro { margin-bottom: 10px; }
+.filtro button { font-size: 12px; padding: 5px 10px; }
+.podio { margin-bottom: 10px; gap: 6px; }
+.podio .nm { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.podio .pt { font-size: 11px; margin-bottom: 4px; }
+.podio .p1 { height: clamp(60px, 10dvh, 100px); font-size: 28px; }
+.podio .p2 { height: clamp(46px, 7.5dvh, 76px); font-size: 22px; }
+.podio .p3 { height: clamp(38px, 6dvh, 60px); font-size: 20px; }
+.rk { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px; }
+.rk .nm { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 14px; }
+.rk .nm .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rk .nm .badge, .rk .nm .selo { flex: none; }
+.rk .det { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rk .pts { font-size: 17px; }
+
+/* celulares bem pequenos (até 360 px ou tela baixa) */
+@media (max-width: 360px), (max-height: 640px) {
+  .grande small { display: none; }
+  .ex { grid-template-columns: minmax(0, 1fr) 40px 52px 40px; }
+  .ex button.pm, .ex input { height: 44px; }
+  .ex .nm { font-size: 14px; }
+  p.sub { display: none; }
+  .ranking p.sub { display: none; }
+}
+
+/* tablet e computador */
+@media (min-width: 700px) {
+  header.topo { padding: 10px 20px; }
+  .logo { width: 44px; height: 44px; }
+  .logo img { width: 40px; height: 40px; }
+  main { padding: 20px 20px 40px; }
+  .compartilhar { display: flex; }
+  .partilha-movel { display: none; }
+  .ex { grid-template-columns: minmax(0, 1fr) 54px 76px 54px; gap: 8px; }
+  .ex button.pm, .ex input { height: 56px; }
+}
+@media (min-width: 900px) {
+  body.inicio main { max-width: 900px; margin: 0 auto; }
+  .botoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grande { flex-direction: column; text-align: center; padding: 26px 16px; }
+  .grande .ic { width: 60px; height: 60px; font-size: 28px; }
+  .compartilhar { max-width: 520px; margin: 8px auto 0; }
+  main.ranking { max-width: 760px; }
+}

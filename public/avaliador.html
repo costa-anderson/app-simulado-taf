@@ -218,7 +218,7 @@
     menos.onclick = () => { inp.value = Math.max(0, (+inp.value || 0) - 1); salvar(); };
     mais.onclick = () => { inp.value = (+inp.value || 0) + 1; salvar(); };
     const ptsVivo = el('b', { className: 'pts-vivo' });
-    const cor = () => { ptsVivo.textContent = inp.value !== '' && ex.minimo ? ' → ' + fmtPts(+inp.value / ex.minimo * 100) + ' pts' : ''; inp.classList.toggle('apto', inp.value !== '' && ex.minimo && +inp.value >= ex.minimo); inp.classList.toggle('inapto', inp.value !== '' && ex.minimo && +inp.value < ex.minimo); };
+    const cor = () => { ptsVivo.textContent = inp.value !== '' && ex.minimo ? ' · ' + fmtPts(+inp.value / ex.minimo * 100) + ' pts' : ''; inp.classList.toggle('apto', inp.value !== '' && ex.minimo && +inp.value >= ex.minimo); inp.classList.toggle('inapto', inp.value !== '' && ex.minimo && +inp.value < ex.minimo); };
     inp.addEventListener('input', cor); menos.addEventListener('click', cor); mais.addEventListener('click', cor); cor();
     inp.oninput = salvar;
 
@@ -239,7 +239,7 @@
         id = setInterval(() => {
           const s = (Date.now() - inicio) / 1000;
           if (seg) {
-            crono.textContent = '⏹ ' + mmss(Math.floor(s)) + ' · parar';
+            crono.textContent = '⏹ ' + mmss(Math.floor(s));
             if (ex.minimo && s >= ex.minimo && !avisou) { avisou = true; apito(); }
           } else {
             const rest = ex.tempo - s;
@@ -250,9 +250,9 @@
         timers.push(id);
       };
     }
-    const sub = (seg ? 'segundos' : 'repetições') + (ex.minimo ? ' · ' + ex.minimo + ' = 100 pts' : '');
+    const sub = (ex.minimo ? 'mín. ' + ex.minimo : '') + (seg ? ' s' : ' rep.');
     return el('div', { className: 'ex' },
-      el('div', { className: 'nm' }, ex.nome, el('small', {}, sub, ptsVivo, ' ', estado), crono),
+      el('div', { className: 'nm' }, ex.nome, el('small', {}, sub, ptsVivo, el('br'), estado), crono),
       menos, inp, mais);
   }
 
@@ -262,7 +262,7 @@
     let modo = r ? r.modo : 'tempo';
     const estado = el('span', { className: 'estado' + (r ? ' salvo' : ''), textContent: r ? 'Salvo ✓' : '' });
     const bTempo = el('button', { type: 'button', textContent: 'Tempo até ' + prova.corridaDistancia + ' m' });
-    const bDist = el('button', { type: 'button', textContent: 'Distância em ' + cfg.corridaMinutos + ' min' });
+    const bDist = el('button', { type: 'button', textContent: 'Metros em ' + cfg.corridaMinutos + ' min' });
     const min = el('input', { type: 'number', inputMode: 'numeric', min: 0, placeholder: 'min' });
     const sg = el('input', { type: 'number', inputMode: 'numeric', min: 0, max: 59, placeholder: 's' });
     const met = el('input', { type: 'number', inputMode: 'numeric', min: 0, placeholder: 'metros' });
@@ -291,7 +291,7 @@
     setModo(modo, false);
     return el('div', { className: 'card' },
       el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('h2', { textContent: 'Corrida' }), estado),
-      el('div', { className: 'muted', style: 'font-size:13px', textContent: prova.corridaDistancia + ' m em ' + cfg.corridaMinutos + ' min = 100 pts' }),
+      el('div', { className: 'muted', style: 'font-size:13px', textContent: 'mín. ' + prova.corridaDistancia + ' m em ' + cfg.corridaMinutos + ' min' }),
       el('div', { className: 'seg', style: 'margin-top:10px' }, bTempo, bDist),
       boxTempo, boxDist);
   }

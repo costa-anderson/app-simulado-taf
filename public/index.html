@@ -11,14 +11,17 @@
 <script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
 <link rel="stylesheet" href="/app.css">
 </head>
-<body>
+<body class="inicio">
 <div class="hero" id="hero" style="position:relative">
   <b id="titulo">Simulado TAF</b><span id="subtitulo"></span>
 </div>
 <main>
+  <div class="botoes">
   <a class="grande destaque" href="/cadastro"><span class="ic" aria-hidden="true">✎</span><span>Cadastro<small>Candidato se inscreve</small></span></a>
   <a class="grande" href="/avaliador"><span class="ic" aria-hidden="true">✓</span><span>Avaliador<small>Lançar resultados · pede PIN</small></span></a>
   <a class="grande" href="/ranking"><span class="ic" aria-hidden="true">★</span><span>Ranking<small>Geral, masculino e feminino</small></span></a>
+  </div>
+  <div class="partilha-movel"><button class="btn sec peq" id="compartilharMovel" type="button">↗ Compartilhar link</button></div>
 
   <div class="card compartilhar" id="compartilhar">
     <img id="qr" alt="QR code do link de acesso">
@@ -48,6 +51,12 @@
   if (!local && location.origin !== (cfg.linkPublico || cfg.linkRede)) {
     document.getElementById('qr').classList.add('oculto');
   }
+  document.getElementById('compartilharMovel').onclick = async (e) => {
+    try {
+      if (navigator.share) await navigator.share({ title: cfg.titulo, text: 'Cadastre-se no simulado de TAF', url: link });
+      else { await navigator.clipboard.writeText(link); e.target.textContent = 'Link copiado ✓'; }
+    } catch {}
+  };
   document.getElementById('copiar').onclick = async (e) => {
     try { await navigator.clipboard.writeText(link); e.target.textContent = 'Copiado ✓'; }
     catch { e.target.textContent = link; }

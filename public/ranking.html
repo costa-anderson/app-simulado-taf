@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<main>
+<main class="ranking">
   <a class="voltar" href="/">← Início</a>
   <div style="display:flex;align-items:center;gap:8px">
     <h1 style="flex:1">Ranking</h1>
@@ -206,10 +206,11 @@
     const ps = document.createElement('div'); ps.className = 'pos'; ps.textContent = pos;
     const meio = document.createElement('div'); meio.style.minWidth = '0';
     const nm = document.createElement('div'); nm.className = 'nm';
-    nm.textContent = fmtNum(c.num) + ' ' + c.nome + ' ';
+    const txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = fmtNum(c.num) + ' ' + c.nome;
+    nm.appendChild(txt);
     const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = c.prova;
     nm.appendChild(bd);
-    if (apto(c)) { nm.append(' '); nm.appendChild(selo()); }
+    if (apto(c)) nm.appendChild(selo());
     const det = document.createElement('div'); det.className = 'det';
     if (idx !== null && !completo) det.textContent = 'Ainda não fez este exercício';
     else {
