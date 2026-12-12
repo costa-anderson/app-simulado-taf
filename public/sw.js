@@ -1,6 +1,6 @@
 // Service worker: guarda as telas para abrir rápido; dados (API) sempre vêm do servidor.
-const CACHE = 'taf-v7';
-const TELAS = ['/', '/cadastro', '/avaliador', '/ranking', '/resultados', '/app.css', '/common.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+const CACHE = 'taf-v8';
+const TELAS = ['./', 'index.html', 'cadastro.html', 'avaliador.html', 'ranking.html', 'resultados.html', 'app.css', 'config.js', 'common.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(TELAS)).then(() => self.skipWaiting()));
@@ -10,7 +10,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/rest/')) return;
   // rede primeiro (pega atualizações), cache se estiver sem sinal
   e.respondWith(
     fetch(e.request).then((r) => {

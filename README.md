@@ -1,42 +1,41 @@
 # Simulado TAF · PM e CBM
 
-App simples para um simulado de TAF: o candidato se cadastra pelo celular, o avaliador lança os resultados e todo mundo acompanha o ranking. Roda num PC comum, sem banco de dados e sem internet obrigatória.
+App para um simulado de TAF: o candidato se cadastra pelo celular, o avaliador lança os resultados e todo mundo acompanha o ranking.
+
+- **Telas:** GitHub Pages (pasta `public/`, publicada sozinha a cada push na `main`).
+- **Dados:** Supabase (`supabase/schema.sql`).
 
 ## Telas
 
-| Endereço | Para quem | O que faz |
+| Página | Para quem | O que faz |
 | --- | --- | --- |
-| `/` | todos | Início com os três botões e o QR code do link |
-| `/cadastro` | candidatos | Nome, telefone e sexo. Devolve o número do candidato |
-| `/avaliador` | avaliadores (PIN) | Escolhe o candidato e lança repetições, segundos e corrida |
-| `/ranking` | todos | Ranking geral, masculino e feminino, com filtro por prova |
-| `/resultados` | avaliadores (PIN) | Tabela completa e planilha CSV |
+| `index.html` | todos | Início com os três botões e o QR code do link |
+| `cadastro.html` | candidatos | Nome, telefone e sexo. Devolve o número do candidato |
+| `avaliador.html` | avaliadores (PIN) | Escolhe o candidato, lança resultados, edita ou exclui cadastro |
+| `ranking.html` | todos | Ranking geral, masculino e feminino, com botão de regras |
+| `resultados.html` | avaliadores (PIN) | Tabela completa e planilha CSV |
 
-## Como ligar
+## Banco (Supabase)
 
-1. Instale o [Node.js](https://nodejs.org) 18 ou mais novo.
-2. Clique duas vezes em `iniciar.bat`. Na primeira vez ele instala as dependências.
-3. A janela mostra o link da rede, o link público (se o túnel estiver instalado) e o PIN.
-4. Deixe a janela aberta e o PC na tomada, sem suspensão.
+1. No SQL Editor do Supabase, rode `supabase/schema.sql`.
+2. Defina o PIN do avaliador (troque 000000):
 
-O PIN fica em `data/pin.txt`. Para trocar, edite o arquivo e reinicie.
-
-## Link para quem está fora do Wi-Fi
-
-O link `http://192.168...` só funciona na mesma rede. Para gerar um link `https://` que funciona no 4G (e deixa o celular instalar o app), instale uma vez o Cloudflare Tunnel:
-
-```powershell
-winget install Cloudflare.cloudflared
+```sql
+insert into public.segredo (id, pin_hash) values (1, extensions.crypt('000000', extensions.gen_salt('bf')))
+on conflict (id) do update set pin_hash = excluded.pin_hash;
 ```
 
-Depois disso o `iniciar.bat` abre o túnel sozinho e mostra o link `https://xxxx.trycloudflare.com` na janela e no QR code da tela inicial. O link muda cada vez que o servidor reinicia. Para desligar o túnel, ponha `"tunel": false` no `config.json`.
+3. Ponha a URL do projeto e a chave **publishable** em `public/config.js`.
 
-## Dados e backup
+As tabelas ficam fechadas: a página só usa as funções do schema. Cadastro e ranking são públicos (o ranking não mostra telefone). Listar, lançar, editar e excluir exigem o PIN, que fica guardado como hash. Cinco erros seguidos bloqueiam por 1 minuto.
 
-- Tudo fica em `data/db.json`. Cada valor lançado é gravado em menos de 1 segundo.
-- A cada 5 minutos (se algo mudou) e ao fechar com Ctrl+C, uma cópia vai para `data/backups/`. Ficam as 50 mais recentes.
-- Para zerar o simulado, feche o servidor e apague `data/db.json`.
-- A pasta `data/` não vai para o GitHub: nomes, telefones e PIN ficam só no PC.
+## Publicar no GitHub Pages
+
+Em Settings → Pages → Source, escolha **GitHub Actions**. Cada push na `main` publica a pasta `public/`. No plano grátis o repositório precisa ser público.
+
+## Servidor local (reserva)
+
+`node server.js` serve as telas em `http://localhost:3000`. Com `TUNEL=1` também abre um link público pelo Cloudflare Tunnel (precisa do `cloudflared`). Os dados continuam no Supabase.
 
 ## Pontuação do ranking (índices do edital)
 
@@ -58,8 +57,8 @@ Depois disso o `iniciar.bat` abre o túnel sozinho e mostra o link `https://xxxx
 
 ## Provas
 
-Ficam em `config.json`: nomes dos exercícios, tempo de cada um (60 = 1 min), distância da corrida (2200 m masculino, 1900 m feminino) e minutos do teste de corrida (12). Reinicie o servidor depois de mudar.
+Os índices ficam em `public/config.js`. Se mudar os ids dos exercícios, mude também `_campo_valido` em `supabase/schema.sql`.
 
 ## Logos
 
-As imagens em `public/logos/` aparecem no topo de todas as telas, em ordem alfabética do nome do arquivo.
+As imagens de `public/logos/` são listadas em `public/config.js`.

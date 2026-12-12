@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulado TAF · Resultados</title>
 <meta name="theme-color" content="#0d2a5c">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main class="largo">
   <div class="barra-acoes">
     <h1 style="flex:1;min-width:200px">Resultados</h1>
-    <a class="btn sec peq" href="/avaliador">← Avaliador</a>
+    <a class="btn sec peq" href="avaliador.html">← Avaliador</a>
     <button class="btn destaque peq" id="csv" type="button">Baixar planilha (CSV)</button>
   </div>
   <div class="seg" id="aba" style="max-width:420px;margin-bottom:14px">
@@ -26,7 +26,8 @@
   <div class="tabela-wrap"><table id="tabela"></table></div>
 </main>
 
-<script src="/common.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
 <script>
 (async () => {
   const cfg = await montarTopo('Resultados');
@@ -35,7 +36,7 @@
 
   async function carregar() {
     try {
-      dados = await api('GET', '/api/candidatos');
+      dados = await rpcPin('listar');
       $('erro').classList.add('oculto');
       desenhar();
     } catch (err) {

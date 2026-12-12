@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulado TAF · Ranking</title>
 <meta name="theme-color" content="#0d2a5c">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main class="ranking">
-  <a class="voltar" href="/">← Início</a>
+  <a class="voltar" href="./">← Início</a>
   <div style="display:flex;align-items:center;gap:8px">
     <h1 style="flex:1">Ranking</h1>
     <button class="btn sec peq" id="abrirRegras" type="button">ⓘ Regras</button>
@@ -72,7 +72,8 @@
   </div>
 </dialog>
 
-<script src="/common.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
 <script>
 (async () => {
   const cfg = await montarTopo('Ranking');
@@ -248,7 +249,7 @@
   });
 
   async function carregar() {
-    try { dados = await (await fetch('/api/ranking')).json(); desenhar(); } catch {}
+    try { dados = calcularRanking(await rpc('ranking')); desenhar(); } catch {}
   }
   desenharFiltro();
   await carregar();

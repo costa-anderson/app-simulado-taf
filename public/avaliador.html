@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulado TAF · Avaliador</title>
 <meta name="theme-color" content="#0d2a5c">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main>
   <!-- PIN -->
   <section id="telaPin" class="oculto">
-    <a class="voltar" href="/">← Início</a>
+    <a class="voltar" href="./">← Início</a>
     <h1>Área do avaliador</h1>
     <p class="sub">Digite o PIN do avaliador.</p>
     <form id="formPin" class="card">
@@ -28,10 +28,10 @@
 
   <!-- ESCOLHER CANDIDATO -->
   <section id="telaLista" class="oculto">
-    <a class="voltar" href="/">← Início</a>
+    <a class="voltar" href="./">← Início</a>
     <div style="display:flex;gap:8px;align-items:center">
       <h1 style="flex:1">Escolha o candidato</h1>
-      <a class="btn sec peq" href="/resultados">Planilha</a>
+      <a class="btn sec peq" href="resultados.html">Planilha</a>
     </div>
     <p class="sub">Busque pelo número ou nome.</p>
     <input type="search" id="busca" placeholder="Número ou nome" autocomplete="off" style="margin-bottom:10px">
@@ -89,7 +89,8 @@
   </section>
 </main>
 
-<script src="/common.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
 <script>
 (async () => {
   const cfg = await montarTopo('Avaliador');
@@ -121,7 +122,7 @@
   });
   async function entrar() {
     try {
-      await api('POST', '/api/login');
+      await rpcPin('login');
       $('erroPin').classList.add('oculto');
       await carregarLista();
       mostrar('telaLista');
@@ -133,7 +134,7 @@
 
   // ---------- LISTA ----------
   async function carregarLista() {
-    candidatos = await api('GET', '/api/candidatos');
+    candidatos = await rpcPin('listar');
     desenharLista();
   }
   function listaFiltrada() {
@@ -204,7 +205,7 @@
       t = setTimeout(async () => {
         const valor = getValor();
         try {
-          Object.assign(atual, await api('POST', '/api/resultado', Object.assign({ id: atual.id, campo, valor }, extra ? extra() : {})));
+          Object.assign(atual, await rpcPin('lancar', { p_id: atual.id, p_campo: campo, p_valor: valor, p_modo: extra ? extra().modo : null }));
           estado.textContent = valor === null ? 'Apagado' : 'Salvo ✓'; estado.className = 'estado salvo';
         } catch (err) {
           estado.textContent = err.status === 401 ? 'PIN expirou' : 'Não salvou. Sem conexão?';
@@ -371,7 +372,7 @@
     if (novaProva !== atual.prova && Object.keys(atual.resultados).length &&
         !confirm('A tabela vai mudar para ' + cfg.provas[novaProva].nome.toLowerCase() + '. Resultados de exercícios que não existem nela serão apagados. Continuar?')) return;
     try {
-      Object.assign(atual, await api('PATCH', '/api/candidatos/' + atual.id, { nome, telefone, sexo: eSexo, prova: novaProva }));
+      Object.assign(atual, await rpcPin('editar', { p_id: atual.id, p_nome: nome, p_telefone: telefone, p_sexo: eSexo, p_prova: novaProva }));
       await carregarLista();
       if (voltarPara === 'telaCand') abrir(atual.id); else mostrar('telaLista');
     } catch (err) { erro(err.message); }
@@ -379,7 +380,7 @@
   $('excluir').addEventListener('click', async () => {
     if (!confirm('Excluir ' + atual.nome + ' (' + fmtNum(atual.num) + ') e todos os resultados? Não dá para desfazer.')) return;
     try {
-      await api('DELETE', '/api/candidatos/' + atual.id);
+      await rpcPin('excluir', { p_id: atual.id });
       pararTimers(); await carregarLista(); mostrar('telaLista');
     } catch (err) { alert(err.message); }
   });

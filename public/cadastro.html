@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulado TAF · Cadastro</title>
 <meta name="theme-color" content="#0d2a5c">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main>
-  <a class="voltar" href="/">← Início</a>
+  <a class="voltar" href="./">← Início</a>
   <section id="formArea">
     <h1>Cadastro do candidato</h1>
     <p class="sub">Preencha antes de começar a prova.</p>
@@ -54,11 +54,12 @@
       <div class="muted" id="okAviso" style="margin-top:10px;font-size:15px">Guarde este número e informe ao avaliador em cada prova.</div>
     </div>
     <button class="btn sec" id="novo" type="button">Cadastrar outra pessoa</button>
-    <a class="btn" href="/ranking" style="margin-top:10px">Ver ranking</a>
+    <a class="btn" href="ranking.html" style="margin-top:10px">Ver ranking</a>
   </section>
 </main>
 
-<script src="/common.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
 <script>
 (async () => {
   const cfg = await montarTopo('Cadastro');
@@ -105,12 +106,7 @@
     if (sexo === 'I' && !prova) return erro('Escolha qual tabela de prova vai fazer.');
     const btn = e.submitter; btn.disabled = true;
     try {
-      const r = await fetch('/api/candidatos', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome, telefone, sexo, prova }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.erro);
+      const d = await rpc('cadastrar', { p_nome: nome, p_telefone: telefone, p_sexo: sexo, p_prova: sexo === 'I' ? prova : null });
       $('okNum').textContent = '#' + String(d.num).padStart(3, '0');
       $('okNome').textContent = d.nome;
       $('okAviso').textContent = d.jaExistia
