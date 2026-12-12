@@ -50,8 +50,8 @@ Depois disso o `iniciar.bat` abre o túnel sozinho e mostra o link `https://xxxx
 | Corrida 12 min | 2200 m | 1900 m |
 
 - Cada prova é **apta** se bater o mínimo. Apto no TAF = apto nas 4.
-- Nota de cada prova: `resultado ÷ mínimo × 100` (o mínimo exato dá 100%). Na corrida por tempo: `12:00 ÷ tempo até a distância mínima`.
-- Nota final: média das 4 provas. Ranking: aptos pela nota, depois inaptos, depois quem não terminou.
+- O índice mínimo do edital vale **100 pontos** em cada prova (ex.: 25 meio-sugados no masculino, 20 no feminino). Pontos = `resultado ÷ mínimo × 100`. Na corrida por tempo: `12:00 ÷ tempo até a distância mínima`.
+- Nota final: média dos pontos das 4 provas. Todo mundo recebe posição: aptos pela nota, depois inaptos, depois quem não terminou.
 - A tela de ranking tem um botão **Regras** que explica tudo isso para os candidatos.
 
 ## Provas
