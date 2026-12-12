@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulado TAF · PM e CBM</title>
+<meta name="theme-color" content="#0d2a5c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="hero" id="hero" style="position:relative">
+  <b id="titulo">Simulado TAF</b><span id="subtitulo"></span>
+</div>
+<main>
+  <a class="grande destaque" href="/cadastro"><span class="ic" aria-hidden="true">✎</span><span>Cadastro<small>Candidato se inscreve</small></span></a>
+  <a class="grande" href="/avaliador"><span class="ic" aria-hidden="true">✓</span><span>Avaliador<small>Lançar resultados · pede PIN</small></span></a>
+  <a class="grande" href="/ranking"><span class="ic" aria-hidden="true">★</span><span>Ranking<small>Geral, masculino e feminino</small></span></a>
+
+  <div class="card compartilhar" id="compartilhar">
+    <img id="qr" alt="QR code do link de acesso">
+    <div style="min-width:0">
+      <div class="muted" style="font-size:14px">Aponte a câmera para abrir no celular</div>
+      <div class="link" id="link"></div>
+      <button class="btn sec peq" id="copiar" type="button" style="margin-top:8px">Copiar link</button>
+    </div>
+  </div>
+</main>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await carregarConfig();
+  const hero = document.getElementById('hero');
+  hero.prepend(blocoLogos(cfg));
+  hero.append(botaoTema());
+  atualizarBotaoTema();
+  document.getElementById('subtitulo').textContent = cfg.subtitulo;
+
+  // Mostra o link que o pessoal deve usar: o público (túnel) se existir; senão o da rede Wi-Fi.
+  // Quem já abriu pelo link público vê o próprio endereço.
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const link = local ? (cfg.linkPublico || cfg.linkRede) : location.origin;
+  document.getElementById('link').textContent = link;
+  document.getElementById('qr').src = local ? '/api/qr?t=' + Date.now() : '/api/qr';
+  if (!local && location.origin !== (cfg.linkPublico || cfg.linkRede)) {
+    document.getElementById('qr').classList.add('oculto');
+  }
+  document.getElementById('copiar').onclick = async (e) => {
+    try { await navigator.clipboard.writeText(link); e.target.textContent = 'Copiado ✓'; }
+    catch { e.target.textContent = link; }
+  };
+})();
+</script>
+</body>
+</html>

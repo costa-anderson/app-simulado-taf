@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockups · Simulado TAF</title>
+<style>
+:root{
+  /* 60 primária · 30 secundária · 10 destaque */
+  --p60:#f4f6fa; --card:#ffffff; --s30:#0d2a5c; --s30b:#163a78; --on30:#ffffff; --a10:#f2b300; --on10:#0d2a5c;
+  --text:#0b1528; --muted:#4a5670; --border:#d3dae6; --field:#f8fafc;
+  --ok:#17692f; --okbg:#dff3e5; --prata:#9aa7b8; --bronze:#c47a3a;
+}
+[data-theme=dark]{
+  --p60:#0a1730; --card:#13264a; --s30:#1b3566; --s30b:#24448a; --on30:#ffffff; --a10:#f5b700; --on10:#0a1730;
+  --text:#f1f5fb; --muted:#aab7cc; --border:#2a4170; --field:#0e1e3d;
+  --ok:#5ee08a; --okbg:#0e2e1b; --prata:#c3ccd9; --bronze:#e09a5c;
+}
+[data-theme=dark] .seg span.on,[data-theme=dark] .abas span.on{background:#2f5cb8;border-color:#5b86dc}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#d9dee7;color:#0b1528}
+[data-theme=dark] body{background:#030812;color:#e8edf5}
+.barra{max-width:1600px;margin:0 auto;padding:20px 24px 4px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.barra h1{font-size:20px;margin:0;flex:1}
+.barra button{height:40px;padding:0 16px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer}
+.regra{display:flex;height:34px;border-radius:8px;overflow:hidden;width:360px;font-size:12px;font-weight:700}
+.regra div{display:flex;align-items:center;justify-content:center}
+.telas{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.legenda{text-align:center;font-weight:700;margin-top:10px;font-size:14px}
+.legenda small{display:block;font-weight:400;opacity:.75}
+
+.fone{width:340px;height:720px;border-radius:36px;border:8px solid #0b0f17;background:var(--p60);color:var(--text);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.topo{background:var(--s30);color:var(--on30);border-bottom:4px solid var(--a10);padding:10px 12px;display:flex;align-items:center;gap:10px;flex:none}
+.logo{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.logo img{width:36px;height:36px;object-fit:contain}
+.topo .t{flex:1;line-height:1.15}.topo .t b{display:block;font-size:15px}.topo .t span{font-size:11px;opacity:.85}
+.tema{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:15px;flex:none}
+.corpo{padding:14px;flex:1;overflow:hidden}
+.voltar{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+h2{font-size:20px;margin:0 0 2px}.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.card{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px}
+.lb{font-weight:700;font-size:13px;margin:10px 0 5px;display:block}
+.inp{height:46px;border:1.5px solid var(--border);background:var(--field);border-radius:10px;display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:15px}
+.inp.cheio{color:var(--text)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg span{height:42px;border-radius:10px;border:1.5px solid var(--border);background:var(--field);display:grid;place-items:center;font-size:13px;font-weight:700}
+.seg span.on{background:var(--s30);border-color:var(--s30);color:var(--on30)}
+.cta{height:52px;border-radius:12px;background:var(--a10);color:var(--on10);display:grid;place-items:center;font-weight:800;font-size:16px;margin-top:14px}
+.btn2{height:52px;border-radius:12px;background:var(--s30);color:var(--on30);display:grid;place-items:center;font-weight:800;font-size:16px}
+
+/* início */
+.hero{background:var(--s30);color:var(--on30);margin:-14px -14px 16px;padding:22px 14px 26px;text-align:center}
+.hero .logos{display:flex;justify-content:center;gap:14px;margin-bottom:12px}
+.hero .logos .logo{width:84px;height:84px}.hero .logos img{width:76px;height:76px}
+.hero b{font-size:22px;display:block}.hero span{opacity:.85;font-size:13px}
+.big{display:flex;align-items:center;gap:14px;border-radius:16px;padding:16px;margin-bottom:12px;font-weight:800;font-size:18px}
+.big .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex:none}
+.big small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.big.a{background:var(--a10);color:var(--on10)}.big.a .ic{background:rgba(13,42,92,.12)}
+.big.b{background:var(--card);border:1.5px solid var(--border);color:var(--text)}.big.b .ic{background:var(--s30);color:var(--on30)}
+.qr{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-top:6px}
+.qr .q{width:54px;height:54px;border-radius:6px;background:repeating-conic-gradient(var(--text) 0 25%,var(--card) 0 50%) 0 0/9px 9px;border:4px solid var(--card);flex:none}
+
+/* avaliador */
+.linha{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:14px}
+.linha .n{font-weight:800;font-size:16px;width:44px}.linha .nm{flex:1;font-weight:700}
+.bd{font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--s30);color:var(--on30)}
+.pg{font-size:12px;font-weight:800;color:var(--muted)}.pg.ok{color:var(--ok)}
+.ex{display:grid;grid-template-columns:1fr 46px 62px 46px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.ex:last-child{border-bottom:none}
+.ex .nm{font-weight:700;font-size:14px;line-height:1.2}.ex .nm small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.ex .b{height:46px;border-radius:10px;border:1.5px solid var(--border);background:var(--field);display:grid;place-items:center;font-size:22px;font-weight:800}
+.ex .b.mais{background:var(--s30);border-color:var(--s30);color:var(--on30)}
+.ex .v{height:46px;border-radius:10px;border:1.5px solid var(--border);background:var(--field);display:grid;place-items:center;font-size:22px;font-weight:800}
+.crono{font-size:11px;font-weight:700;color:var(--muted);display:inline-flex;gap:4px;align-items:center;border:1px solid var(--border);border-radius:99px;padding:1px 8px;margin-top:3px}
+.salvo{font-size:11px;font-weight:800;color:var(--ok)}
+
+/* ranking */
+.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:4px;margin-bottom:12px}
+.abas span{text-align:center;padding:8px 0;border-radius:9px;font-weight:800;font-size:13px;color:var(--muted)}
+.abas span.on{background:var(--s30);color:var(--on30)}
+.podio{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:6px;margin-bottom:12px;text-align:center}
+.podio .p{border-radius:12px 12px 0 0;color:#0b1528;padding:8px 4px;font-weight:800}
+.podio .nm{font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);line-height:1.2}
+.podio .pt{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.p1{background:var(--a10);height:92px;font-size:28px}.p2{background:var(--prata);height:70px;font-size:22px}.p3{background:var(--bronze);height:56px;font-size:20px}
+.rk{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;margin-bottom:6px}
+.rk .pos{font-weight:800;font-size:16px;color:var(--muted)}
+.rk .nm{font-weight:700;font-size:14px}.rk .det{font-size:11px;color:var(--muted)}
+.rk .pts{font-weight:800;font-size:17px;text-align:right}.rk .pts small{display:block;font-size:10px;color:var(--muted);font-weight:600}
+.filtro{display:flex;gap:6px;overflow:hidden;margin-bottom:10px}
+.filtro span{white-space:nowrap;font-size:12px;font-weight:700;border:1.5px solid var(--border);border-radius:99px;padding:4px 10px;background:var(--card)}
+.filtro span.on{border-color:var(--a10);background:var(--a10);color:var(--on10)}
+</style>
+</head>
+<body>
+<div class="barra">
+  <h1>Mockups · Simulado TAF PM / CBM Maranhão</h1>
+  <div class="regra" title="Regra 60/30/10">
+    <div style="flex:60;background:var(--p60);color:var(--text);border:1px solid var(--border)">60% base</div>
+    <div style="flex:30;background:var(--s30);color:var(--on30)">30% azul</div>
+    <div style="flex:10;background:var(--a10);color:var(--on10)">10%</div>
+  </div>
+  <button onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">Trocar claro / escuro</button>
+</div>
+
+<div class="telas">
+
+<!-- 1. INÍCIO -->
+<div>
+<div class="fone"><div class="corpo">
+  <div class="hero">
+    <div class="logos">
+      <div class="logo"><img src="/logos/1-pm.png" alt="PM"></div>
+      <div class="logo"><img src="/logos/2-cbm.webp" alt="CBM"></div>
+    </div>
+    <b>Simulado TAF</b><span>PM e CBM · Maranhão</span>
+  </div>
+  <div class="big a"><div class="ic">✎</div><div>Cadastro<small>Candidato se inscreve</small></div></div>
+  <div class="big b"><div class="ic">✓</div><div>Avaliador<small>Lançar resultados · PIN</small></div></div>
+  <div class="big b"><div class="ic">★</div><div>Ranking<small>Geral, masculino e feminino</small></div></div>
+  <div class="qr"><div class="q"></div><div>Aponte a câmera para abrir no celular<br><b style="color:var(--text)">https://xxxx.trycloudflare.com</b></div></div>
+</div></div>
+<div class="legenda">1 · Início<small>Uma tela, três botões</small></div>
+</div>
+
+<!-- 2. CADASTRO -->
+<div>
+<div class="fone">
+  <div class="topo"><div class="logo"><img src="/logos/1-pm.png" alt=""></div><div class="logo"><img src="/logos/2-cbm.webp" alt=""></div><div class="t"><b>Simulado TAF</b><span>Cadastro</span></div><div class="tema">☾</div></div>
+  <div class="corpo">
+    <div class="voltar">← Início</div>
+    <h2>Cadastro do candidato</h2><p class="sub">Preencha antes de começar a prova.</p>
+    <div class="card">
+      <span class="lb">Nome completo</span><div class="inp cheio">Ana Souza</div>
+      <span class="lb">Telefone (WhatsApp)</span><div class="inp cheio">(98) 98765-4321</div>
+      <span class="lb">Sexo</span>
+      <div class="seg"><span>Masculino</span><span class="on">Feminino</span><span>Indefinido</span></div>
+      <p class="sub" style="margin:10px 0 0;font-size:12px">Provas: meio-sugado, abdominal remador, barra isométrica e corrida (1900 m ou 12 min).</p>
+      <div class="cta">Cadastrar</div>
+    </div>
+    <div class="card" style="text-align:center;background:var(--okbg);border-color:var(--okbg)">
+      <div style="font-weight:700;color:var(--ok);font-size:13px">Cadastro feito · seu número</div>
+      <div style="font-size:40px;font-weight:900;line-height:1.1">#014</div>
+    </div>
+  </div>
+</div>
+<div class="legenda">2 · Cadastro<small>Igual ao atual, com as novas cores</small></div>
+</div>
+
+<!-- 3a. AVALIADOR: ESCOLHER CANDIDATO -->
+<div>
+<div class="fone">
+  <div class="topo"><div class="logo"><img src="/logos/1-pm.png" alt=""></div><div class="logo"><img src="/logos/2-cbm.webp" alt=""></div><div class="t"><b>Simulado TAF</b><span>Avaliador</span></div><div class="tema">☾</div></div>
+  <div class="corpo">
+    <div class="voltar">← Início</div>
+    <h2>Escolha o candidato</h2><p class="sub">Busque pelo número ou nome.</p>
+    <div class="inp" style="margin-bottom:8px">⌕ &nbsp;Número ou nome</div>
+    <div class="seg" style="margin-bottom:10px"><span class="on">Todos</span><span>Faltando prova</span></div>
+    <div class="sub" style="margin:0 0 6px">24 de 42 candidatos</div>
+    <div class="linha"><span class="n">#012</span><span class="nm">Pedro Alves</span><span class="bd">M</span><span class="pg ok">4/4</span></div>
+    <div class="linha"><span class="n">#013</span><span class="nm">Larissa Melo</span><span class="bd">F</span><span class="pg">2/4</span></div>
+    <div class="linha" style="border-color:var(--a10)"><span class="n">#014</span><span class="nm">Ana Souza</span><span class="bd">F</span><span class="pg">3/4</span></div>
+    <div class="linha"><span class="n">#015</span><span class="nm">João Ribeiro</span><span class="bd">M</span><span class="pg">0/4</span></div>
+    <div class="linha"><span class="n">#016</span><span class="nm">Marina Costa</span><span class="bd">F</span><span class="pg">1/4</span></div>
+    <div class="linha"><span class="n">#017</span><span class="nm">Thiago Santos</span><span class="bd">M</span><span class="pg">0/4</span></div>
+  </div>
+</div>
+<div class="legenda">3 · Avaliador: escolher candidato<small>Toque na linha para lançar · 3/4 = provas feitas</small></div>
+</div>
+
+<!-- 3. AVALIADOR -->
+<div>
+<div class="fone">
+  <div class="topo"><div class="logo"><img src="/logos/1-pm.png" alt=""></div><div class="logo"><img src="/logos/2-cbm.webp" alt=""></div><div class="t"><b>Simulado TAF</b><span>Avaliador</span></div><div class="tema">☾</div></div>
+  <div class="corpo">
+    <div class="voltar">← Lista</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="font-size:30px;font-weight:900">#014</div>
+      <div><h2 style="font-size:17px">Ana Souza</h2><div class="sub" style="margin:0">Feminino · prova feminina</div></div>
+    </div>
+    <div class="card">
+      <div class="ex"><div class="nm">Meio-sugado<small>repetições</small><span class="crono">⏱ 1:00</span></div><div class="b">−</div><div class="v">32</div><div class="b mais">+</div></div>
+      <div class="ex"><div class="nm">Abdominal remador<small>repetições</small><span class="crono">⏱ 1:00</span></div><div class="b">−</div><div class="v">41</div><div class="b mais">+</div></div>
+      <div class="ex"><div class="nm">Barra isométrica<small>segundos · meta 15</small><span class="crono">⏱ cronômetro</span></div><div class="b">−</div><div class="v">18</div><div class="b mais">+</div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Corrida</b><span class="salvo">Salvo ✓</span></div>
+      <div class="seg" style="margin-top:8px"><span class="on">Tempo até 1900 m</span><span>Distância 12 min</span></div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;margin-top:8px">
+        <div class="inp cheio" style="justify-content:center;font-size:22px;font-weight:800">9</div><span>min</span>
+        <div class="inp cheio" style="justify-content:center;font-size:22px;font-weight:800">48</div><span>s</span>
+      </div>
+    </div>
+    <div class="salvo" style="text-align:center">Tudo salvo automaticamente ✓</div>
+  </div>
+</div>
+<div class="legenda">4 · Avaliador: lançar<small>Todas as provas numa tela só, cronômetro opcional</small></div>
+</div>
+
+<!-- 4. RANKING -->
+<div>
+<div class="fone">
+  <div class="topo"><div class="logo"><img src="/logos/1-pm.png" alt=""></div><div class="logo"><img src="/logos/2-cbm.webp" alt=""></div><div class="t"><b>Simulado TAF</b><span>Ranking</span></div><div class="tema">☾</div></div>
+  <div class="corpo">
+    <div class="voltar">← Início</div>
+    <div class="abas"><span class="on">Geral</span><span>Masculino</span><span>Feminino</span></div>
+    <div class="filtro"><span class="on">Pontuação total</span><span>Meio-sugado</span><span>Abdominal</span><span>Barra</span><span>Corrida</span></div>
+    <div class="podio">
+      <div><div class="nm">Carlos P.</div><div class="pt">372 pts</div><div class="p p2">2</div></div>
+      <div><div class="nm">Ana Souza</div><div class="pt">388 pts</div><div class="p p1">1</div></div>
+      <div><div class="nm">Bruno L.</div><div class="pt">355 pts</div><div class="p p3">3</div></div>
+    </div>
+    <div class="rk"><div class="pos">4</div><div><div class="nm">Júlia Ramos <span class="bd">F</span></div><div class="det">MS 30 · AB 38 · ISO 16s · 10:05</div></div><div class="pts">341<small>pts</small></div></div>
+    <div class="rk"><div class="pos">5</div><div><div class="nm">Rafael Costa <span class="bd">M</span></div><div class="det">MS 35 · AB 40 · BR 8 · 11:20</div></div><div class="pts">326<small>pts</small></div></div>
+    <div class="rk"><div class="pos">6</div><div><div class="nm">Marcos Dias <span class="bd">M</span></div><div class="det">MS 28 · AB 36 · BR 6 · 2650 m</div></div><div class="pts">310<small>pts</small></div></div>
+    <div class="rk" style="opacity:.6"><div class="pos">–</div><div><div class="nm">Paula Nunes <span class="bd">F</span></div><div class="det">Faltam 2 provas</div></div><div class="pts">—</div></div>
+  </div>
+</div>
+<div class="legenda">5 · Ranking<small>Abas geral / masculino / feminino + filtro por prova</small></div>
+</div>
+
+</div>
+</body>
+</html>

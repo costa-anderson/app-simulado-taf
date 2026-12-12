@@ -1,0 +1,4 @@
+# dados dos candidatos, backups e PIN: ficam só no PC
+data/
+node_modules/
+*.log

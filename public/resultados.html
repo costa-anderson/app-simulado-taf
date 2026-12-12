@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulado TAF · Resultados</title>
+<meta name="theme-color" content="#0d2a5c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main class="largo">
+  <div class="barra-acoes">
+    <h1 style="flex:1;min-width:200px">Resultados</h1>
+    <a class="btn sec peq" href="/avaliador">← Avaliador</a>
+    <button class="btn destaque peq" id="csv" type="button">Baixar planilha (CSV)</button>
+  </div>
+  <div class="seg" id="aba" style="max-width:420px;margin-bottom:14px">
+    <button type="button" data-v="M" aria-pressed="true">Prova masculina</button>
+    <button type="button" data-v="F" aria-pressed="false">Prova feminina</button>
+  </div>
+  <p class="muted" style="font-size:14px;margin:0 0 10px">Toque no nome de uma coluna para ordenar.</p>
+  <div id="erro" class="erro oculto"></div>
+  <div class="tabela-wrap"><table id="tabela"></table></div>
+</main>
+
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await montarTopo('Resultados');
+  const $ = (id) => document.getElementById(id);
+  let dados = [], aba = 'M', ordem = { col: 'num', dir: 1 };
+
+  async function carregar() {
+    try {
+      dados = await api('GET', '/api/candidatos');
+      $('erro').classList.add('oculto');
+      desenhar();
+    } catch (err) {
+      $('erro').textContent = err.status === 401 ? 'Entre pela área do avaliador primeiro (PIN).' : err.message;
+      $('erro').classList.remove('oculto');
+    }
+  }
+
+  function colunas(prova) {
+    const p = cfg.provas[prova];
+    const cols = [
+      { id: 'num', nome: 'Nº', v: (c) => c.num, t: (c) => '#' + String(c.num).padStart(3, '0') },
+      { id: 'nome', nome: 'Nome', v: (c) => c.nome.toLowerCase(), t: (c) => c.nome },
+      { id: 'sexo', nome: 'Sexo', v: (c) => c.sexo, t: (c) => SEXO[c.sexo] },
+      { id: 'tel', nome: 'Telefone', v: (c) => c.telefone, t: (c) => c.telefone },
+    ];
+    for (const ex of p.exercicios) {
+      cols.push({ id: ex.id, nome: ex.nome + (ex.tipo === 'segundos' ? ' (s)' : ''), num: true,
+        v: (c) => c.resultados[ex.id]?.valor ?? -1, t: (c) => c.resultados[ex.id]?.valor ?? '' });
+    }
+    cols.push({ id: 'corrida', nome: 'Corrida', num: true,
+      v: (c) => { const r = c.resultados.corrida; if (!r) return -Infinity; return r.modo === 'tempo' ? 1e6 - r.valor : r.valor; },
+      t: (c) => textoCorrida(c.resultados.corrida, cfg, prova) });
+    return cols;
+  }
+
+  function desenhar() {
+    const cols = colunas(aba);
+    const col = cols.find((c) => c.id === ordem.col) || cols[0];
+    const linhas = dados.filter((c) => c.prova === aba).sort((a, b) => {
+      const x = col.v(a), y = col.v(b);
+      return (x > y ? 1 : x < y ? -1 : 0) * ordem.dir;
+    });
+    const t = $('tabela'); t.replaceChildren();
+    const trh = document.createElement('tr');
+    for (const c of cols) {
+      const th = document.createElement('th');
+      th.textContent = c.nome + (c.id === ordem.col ? (ordem.dir === 1 ? ' ↑' : ' ↓') : '');
+      th.onclick = () => {
+        ordem = ordem.col === c.id ? { col: c.id, dir: -ordem.dir } : { col: c.id, dir: c.num ? -1 : 1 };
+        desenhar();
+      };
+      trh.appendChild(th);
+    }
+    const thead = document.createElement('thead'); thead.appendChild(trh); t.appendChild(thead);
+    const tb = document.createElement('tbody');
+    for (const c of linhas) {
+      const tr = document.createElement('tr');
+      for (const k of cols) {
+        const td = document.createElement('td');
+        td.textContent = k.t(c);
+        if (k.num) td.className = 'v';
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    }
+    if (!linhas.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = cols.length; td.className = 'muted'; td.textContent = 'Ninguém nesta prova ainda.';
+      tr.appendChild(td); tb.appendChild(tr);
+    }
+    t.appendChild(tb);
+  }
+
+  $('aba').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    aba = b.dataset.v;
+    $('aba').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    desenhar();
+  });
+
+  $('csv').addEventListener('click', () => {
+    const cel = (v) => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const exIds = [...new Map([...cfg.provas.M.exercicios, ...cfg.provas.F.exercicios].map((e) => [e.id, e])).values()];
+    const cab = ['Numero', 'Nome', 'Telefone', 'Sexo', 'Prova', ...exIds.map((e) => e.nome + (e.tipo === 'segundos' ? ' (s)' : ' (reps)')),
+      'Corrida modo', 'Corrida tempo (m:ss)', 'Corrida distancia (m)', 'Cadastrado em'];
+    const linhas = dados.slice().sort((a, b) => a.num - b.num).map((c) => {
+      const r = c.resultados.corrida;
+      return [c.num, c.nome, c.telefone, SEXO[c.sexo], cfg.provas[c.prova].nome,
+        ...exIds.map((e) => c.resultados[e.id]?.valor ?? ''),
+        r ? (r.modo === 'tempo' ? 'Tempo ate ' + cfg.provas[c.prova].corridaDistancia + ' m' : 'Distancia em ' + cfg.corridaMinutos + ' min') : '',
+        r && r.modo === 'tempo' ? mmss(r.valor) : '', r && r.modo === 'distancia' ? r.valor : '',
+        new Date(c.criadoEm).toLocaleString('pt-BR')];
+    });
+    const csv = '﻿' + [cab, ...linhas].map((l) => l.map(cel).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'simulado-taf-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  await carregar();
+  setInterval(carregar, 10000);
+})();
+</script>
+</body>
+</html>

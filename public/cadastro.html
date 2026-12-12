@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulado TAF · Cadastro</title>
+<meta name="theme-color" content="#0d2a5c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <a class="voltar" href="/">← Início</a>
+  <section id="formArea">
+    <h1>Cadastro do candidato</h1>
+    <p class="sub">Preencha antes de começar a prova.</p>
+    <form id="form" class="card" novalidate>
+      <label class="lb" for="nome">Nome completo</label>
+      <input type="text" id="nome" autocomplete="name" placeholder="Ana Souza" maxlength="80">
+
+      <label class="lb" for="tel">Telefone (WhatsApp)</label>
+      <input type="tel" id="tel" autocomplete="tel" inputmode="numeric" placeholder="(11) 98765-4321" maxlength="16">
+
+      <label class="lb">Sexo</label>
+      <div class="seg" id="sexo">
+        <button type="button" data-v="M" aria-pressed="false">Masculino</button>
+        <button type="button" data-v="F" aria-pressed="false">Feminino</button>
+        <button type="button" data-v="I" aria-pressed="false">Indefinido</button>
+      </div>
+
+      <div id="provaArea" class="oculto">
+        <label class="lb">Qual tabela de prova você vai fazer?</label>
+        <div class="seg" id="prova">
+          <button type="button" data-v="M" aria-pressed="false">Masculina</button>
+          <button type="button" data-v="F" aria-pressed="false">Feminina</button>
+        </div>
+      </div>
+
+      <p id="resumo" class="muted" style="font-size:15px;margin:14px 0 0"></p>
+      <div id="erro" class="erro oculto" role="alert"></div>
+      <button class="btn destaque" type="submit" style="margin-top:18px">Cadastrar</button>
+    </form>
+  </section>
+
+  <section id="okArea" class="oculto">
+    <div class="card ok">
+      <div style="font-weight:800">Cadastro feito</div>
+      <div class="muted" style="margin-top:6px">Seu número no simulado é</div>
+      <div class="num" id="okNum"></div>
+      <div id="okNome" style="font-weight:600;color:var(--text)"></div>
+      <div class="muted" id="okAviso" style="margin-top:10px;font-size:15px">Guarde este número e informe ao avaliador em cada prova.</div>
+    </div>
+    <button class="btn sec" id="novo" type="button">Cadastrar outra pessoa</button>
+    <a class="btn" href="/ranking" style="margin-top:10px">Ver ranking</a>
+  </section>
+</main>
+
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await montarTopo('Cadastro');
+  const $ = (id) => document.getElementById(id);
+  let sexo = null, prova = null;
+
+  function seg(grupo, cb) {
+    grupo.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      grupo.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      cb(b.dataset.v);
+    });
+  }
+  function resumo() {
+    const p = sexo === 'I' ? prova : sexo;
+    if (!p) { $('resumo').textContent = ''; return; }
+    const pr = cfg.provas[p];
+    $('resumo').textContent = 'Provas: ' + pr.exercicios.map((e) => e.nome).join(', ') +
+      ' e corrida (' + pr.corridaDistancia + ' m ou ' + cfg.corridaMinutos + ' min).';
+  }
+  seg($('sexo'), (v) => { sexo = v; $('provaArea').classList.toggle('oculto', v !== 'I'); limparErro(); resumo(); });
+  seg($('prova'), (v) => { prova = v; limparErro(); resumo(); });
+
+  $('tel').addEventListener('input', (e) => {
+    const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+    let f = d;
+    if (d.length > 2) f = '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    if (d.length > 7) f = '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4);
+    e.target.value = f;
+    limparErro();
+  });
+  $('nome').addEventListener('input', limparErro);
+
+  function erro(msg) { $('erro').textContent = msg; $('erro').classList.remove('oculto'); }
+  function limparErro() { $('erro').classList.add('oculto'); }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nome = $('nome').value.trim();
+    const telefone = $('tel').value.replace(/\D/g, '');
+    if (nome.split(/\s+/).length < 2) return erro('Digite nome e sobrenome.');
+    if (telefone.length < 10) return erro('Digite o telefone com DDD.');
+    if (!sexo) return erro('Escolha o sexo.');
+    if (sexo === 'I' && !prova) return erro('Escolha qual tabela de prova vai fazer.');
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const r = await fetch('/api/candidatos', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, telefone, sexo, prova }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erro);
+      $('okNum').textContent = '#' + String(d.num).padStart(3, '0');
+      $('okNome').textContent = d.nome;
+      $('okAviso').textContent = d.jaExistia
+        ? 'Esse telefone já estava cadastrado. Seu número continua o mesmo.'
+        : 'Guarde este número e informe ao avaliador em cada prova.';
+      $('formArea').classList.add('oculto');
+      $('okArea').classList.remove('oculto');
+    } catch (err) {
+      erro(err.message || 'Sem conexão com o servidor. Tente de novo.');
+    } finally { btn.disabled = false; }
+  });
+
+  $('novo').addEventListener('click', () => {
+    $('form').reset(); sexo = prova = null;
+    document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    $('provaArea').classList.add('oculto'); resumo();
+    $('okArea').classList.add('oculto'); $('formArea').classList.remove('oculto');
+    $('nome').focus();
+  });
+})();
+</script>
+</body>
+</html>

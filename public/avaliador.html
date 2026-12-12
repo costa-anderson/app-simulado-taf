@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulado TAF · Avaliador</title>
+<meta name="theme-color" content="#0d2a5c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <!-- PIN -->
+  <section id="telaPin" class="oculto">
+    <a class="voltar" href="/">← Início</a>
+    <h1>Área do avaliador</h1>
+    <p class="sub">Digite o PIN do avaliador.</p>
+    <form id="formPin" class="card">
+      <label class="lb" for="pin">PIN</label>
+      <input type="password" id="pin" inputmode="numeric" autocomplete="off">
+      <div id="erroPin" class="erro oculto" role="alert"></div>
+      <button class="btn destaque" style="margin-top:16px">Entrar</button>
+    </form>
+  </section>
+
+  <!-- ESCOLHER CANDIDATO -->
+  <section id="telaLista" class="oculto">
+    <a class="voltar" href="/">← Início</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <h1 style="flex:1">Escolha o candidato</h1>
+      <a class="btn sec peq" href="/resultados">Planilha</a>
+    </div>
+    <p class="sub">Busque pelo número ou nome.</p>
+    <input type="search" id="busca" placeholder="Número ou nome" autocomplete="off" style="margin-bottom:10px">
+    <div class="seg" id="filtro" style="margin-bottom:12px">
+      <button type="button" data-v="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-v="pend" aria-pressed="false">Faltando prova</button>
+    </div>
+    <p id="contagem" class="muted" style="margin:0 0 8px;font-size:14px"></p>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <!-- LANÇAR -->
+  <section id="telaCand" class="oculto">
+    <button class="voltar" id="voltar" type="button">← Lista</button>
+    <div class="cab-cand">
+      <div class="n" id="cNum"></div>
+      <div style="min-width:0">
+        <h2 id="cNome" style="overflow-wrap:anywhere"></h2>
+        <div class="muted" id="cInfo" style="font-size:14px"></div>
+      </div>
+    </div>
+    <div class="card" id="exercicios"></div>
+    <div id="corrida"></div>
+    <div class="estado salvo" id="estadoGeral" style="text-align:center;font-size:14px"></div>
+    <a class="btn destaque" id="proximo" href="#" style="margin-top:14px">Próximo candidato</a>
+    <div class="card" style="margin-top:24px">
+      <div class="muted" style="font-size:14px;margin-bottom:10px">Tabela de índices deste candidato</div>
+      <div class="seg" id="trocaProva">
+        <button type="button" data-v="M">Masculina</button>
+        <button type="button" data-v="F">Feminina</button>
+      </div>
+      <button class="btn sec peq" id="excluir" type="button" style="margin-top:14px;color:var(--danger)">Excluir cadastro</button>
+    </div>
+  </section>
+</main>
+
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await montarTopo('Avaliador');
+  const $ = (id) => document.getElementById(id);
+  let candidatos = [];
+  let atual = null;
+  let filtro = 'todos';
+
+  function mostrar(tela) {
+    for (const t of ['telaPin', 'telaLista', 'telaCand']) $(t).classList.toggle('oculto', t !== tela);
+    window.scrollTo(0, 0);
+  }
+  const exerciciosDe = (c) => cfg.provas[c.prova].exercicios;
+  const totalProvas = (c) => exerciciosDe(c).length + 1;
+  const feitas = (c) => exerciciosDe(c).filter((e) => c.resultados[e.id]).length + (c.resultados.corrida ? 1 : 0);
+
+  function el(tag, props, ...filhos) {
+    const e = document.createElement(tag);
+    Object.assign(e, props || {});
+    e.append(...filhos.filter((f) => f !== null && f !== undefined));
+    return e;
+  }
+
+  // ---------- PIN ----------
+  $('formPin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    localStorage.setItem('pin', $('pin').value.trim());
+    await entrar();
+  });
+  async function entrar() {
+    try {
+      await api('POST', '/api/login');
+      $('erroPin').classList.add('oculto');
+      await carregarLista();
+      mostrar('telaLista');
+    } catch (err) {
+      mostrar('telaPin');
+      if (pin()) { $('erroPin').textContent = err.message; $('erroPin').classList.remove('oculto'); }
+    }
+  }
+
+  // ---------- LISTA ----------
+  async function carregarLista() {
+    candidatos = await api('GET', '/api/candidatos');
+    desenharLista();
+  }
+  function listaFiltrada() {
+    const q = $('busca').value.trim().toLowerCase().replace(/^#/, '');
+    let l = candidatos.slice().sort((a, b) => a.num - b.num);
+    if (q) l = l.filter((c) => String(c.num) === q.replace(/^0+/, '') || c.nome.toLowerCase().includes(q));
+    if (filtro === 'pend') l = l.filter((c) => feitas(c) < totalProvas(c));
+    return l;
+  }
+  function desenharLista() {
+    const l = listaFiltrada();
+    $('contagem').textContent = l.length + ' de ' + candidatos.length + ' candidatos';
+    const linhas = l.map((c) => {
+      const f = feitas(c), t = totalProvas(c);
+      const b = el('button', { type: 'button', className: 'linha' },
+        el('span', { className: 'n', textContent: fmtNum(c.num) }),
+        el('span', { className: 'nm', textContent: c.nome }),
+        el('span', { className: 'badge', textContent: c.prova }),
+        el('span', { className: 'prog' + (f === t ? ' full' : ''), textContent: f + '/' + t }));
+      b.addEventListener('click', () => abrir(c.id));
+      return b;
+    });
+    if (!l.length) linhas.push(el('p', { className: 'muted', textContent: candidatos.length ? 'Ninguém encontrado com essa busca.' : 'Ainda não tem candidatos cadastrados.' }));
+    $('lista').replaceChildren(...linhas);
+  }
+  $('busca').addEventListener('input', desenharLista);
+  $('filtro').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    filtro = b.dataset.v;
+    $('filtro').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    desenharLista();
+  });
+  setInterval(() => { if (!$('telaLista').classList.contains('oculto')) carregarLista().catch(() => {}); }, 8000);
+
+  // ---------- LANÇAR ----------
+  $('voltar').addEventListener('click', () => { pararTimers(); mostrar('telaLista'); carregarLista().catch(() => {}); });
+
+  function abrir(id) {
+    atual = candidatos.find((c) => c.id === id);
+    if (!atual) return;
+    $('cNum').textContent = fmtNum(atual.num);
+    $('cNome').textContent = atual.nome;
+    $('cInfo').textContent = SEXO[atual.sexo] + ' · prova ' + cfg.provas[atual.prova].nome.toLowerCase();
+    $('trocaProva').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === atual.prova));
+    $('estadoGeral').textContent = '';
+    desenhar();
+    mostrar('telaCand');
+  }
+  $('proximo').addEventListener('click', (e) => {
+    e.preventDefault();
+    pararTimers();
+    const l = listaFiltrada();
+    const i = l.findIndex((c) => c.id === atual.id);
+    const prox = l[i + 1] || l.find((c) => c.id !== atual.id && feitas(c) < totalProvas(c));
+    if (prox) abrir(prox.id); else { mostrar('telaLista'); }
+  });
+
+  let timers = [];
+  function pararTimers() { timers.forEach(clearInterval); timers = []; }
+
+  function salvarDepois(campo, getValor, estado, extra) {
+    let t;
+    return () => {
+      clearTimeout(t);
+      estado.textContent = 'Salvando…'; estado.className = 'estado';
+      t = setTimeout(async () => {
+        const valor = getValor();
+        try {
+          Object.assign(atual, await api('POST', '/api/resultado', Object.assign({ id: atual.id, campo, valor }, extra ? extra() : {})));
+          estado.textContent = valor === null ? 'Apagado' : 'Salvo ✓'; estado.className = 'estado salvo';
+        } catch (err) {
+          estado.textContent = err.status === 401 ? 'PIN expirou' : 'Não salvou. Sem conexão?';
+          estado.className = 'estado falha';
+        }
+      }, 600);
+    };
+  }
+
+  let audio;
+  function apito() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.35, 0.7].forEach((d) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 1200; o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.4, audio.currentTime + d);
+        o.start(audio.currentTime + d); o.stop(audio.currentTime + d + 0.25);
+      });
+    } catch {}
+    navigator.vibrate?.([400, 150, 400]);
+  }
+
+  function linhaExercicio(ex) {
+    const r = atual.resultados[ex.id];
+    const seg = ex.tipo === 'segundos';
+    const estado = el('span', { className: 'estado' + (r ? ' salvo' : ''), textContent: r ? 'Salvo ✓' : '' });
+    const inp = el('input', { type: 'number', inputMode: 'numeric', min: 0, value: r ? r.valor : '', placeholder: '–' });
+    inp.setAttribute('aria-label', ex.nome + (seg ? ' em segundos' : ' em repetições'));
+    const salvar = salvarDepois(ex.id, () => (inp.value === '' ? null : Math.max(0, Math.round(+inp.value))), estado);
+    const menos = el('button', { type: 'button', className: 'pm', textContent: '−' });
+    const mais = el('button', { type: 'button', className: 'pm mais', textContent: '+' });
+    menos.setAttribute('aria-label', 'Menos 1'); mais.setAttribute('aria-label', 'Mais 1');
+    menos.onclick = () => { inp.value = Math.max(0, (+inp.value || 0) - 1); salvar(); };
+    mais.onclick = () => { inp.value = (+inp.value || 0) + 1; salvar(); };
+    inp.oninput = salvar;
+
+    // cronômetro opcional (toque para iniciar / parar)
+    let crono = null;
+    if (seg || ex.tempo) {
+      const rotulo = seg ? '⏱ iniciar' : '⏱ ' + mmss(ex.tempo);
+      crono = el('button', { type: 'button', className: 'crono', textContent: rotulo });
+      let id = null, inicio = 0;
+      const reset = () => { clearInterval(id); id = null; crono.className = 'crono'; crono.textContent = rotulo; };
+      crono.onclick = () => {
+        if (id) {
+          if (seg) { inp.value = Math.floor((Date.now() - inicio) / 1000); salvar(); }
+          return reset();
+        }
+        inicio = Date.now(); crono.className = 'crono rodando';
+        let avisou = false;
+        id = setInterval(() => {
+          const s = (Date.now() - inicio) / 1000;
+          if (seg) {
+            crono.textContent = '⏹ ' + mmss(Math.floor(s)) + ' · parar';
+            if (ex.meta && s >= ex.meta && !avisou) { avisou = true; apito(); }
+          } else {
+            const rest = ex.tempo - s;
+            crono.textContent = '⏹ ' + mmss(Math.ceil(rest));
+            if (rest <= 0) { clearInterval(id); id = null; crono.className = 'crono fim'; crono.textContent = 'Tempo!'; apito(); setTimeout(() => { if (!id) reset(); }, 4000); }
+          }
+        }, 200);
+        timers.push(id);
+      };
+    }
+    const sub = seg ? 'segundos' + (ex.meta ? ' · meta ' + ex.meta : '') : 'repetições';
+    return el('div', { className: 'ex' },
+      el('div', { className: 'nm' }, ex.nome, el('small', {}, sub, ' ', estado), crono),
+      menos, inp, mais);
+  }
+
+  function cartaoCorrida() {
+    const prova = cfg.provas[atual.prova];
+    const r = atual.resultados.corrida;
+    let modo = r ? r.modo : 'tempo';
+    const estado = el('span', { className: 'estado' + (r ? ' salvo' : ''), textContent: r ? 'Salvo ✓' : '' });
+    const bTempo = el('button', { type: 'button', textContent: 'Tempo até ' + prova.corridaDistancia + ' m' });
+    const bDist = el('button', { type: 'button', textContent: 'Distância em ' + cfg.corridaMinutos + ' min' });
+    const min = el('input', { type: 'number', inputMode: 'numeric', min: 0, placeholder: 'min' });
+    const sg = el('input', { type: 'number', inputMode: 'numeric', min: 0, max: 59, placeholder: 's' });
+    const met = el('input', { type: 'number', inputMode: 'numeric', min: 0, placeholder: 'metros' });
+    min.setAttribute('aria-label', 'Minutos'); sg.setAttribute('aria-label', 'Segundos'); met.setAttribute('aria-label', 'Metros');
+    if (r && r.modo === 'tempo') { min.value = Math.floor(r.valor / 60); sg.value = r.valor % 60; }
+    if (r && r.modo === 'distancia') met.value = r.valor;
+    const boxTempo = el('div', { className: 'tempo' }, min, el('span', { textContent: 'min' }), sg, el('span', { textContent: 's' }));
+    const boxDist = el('div', { className: 'metros', style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, met, el('span', { textContent: 'm' }));
+    const valor = () => {
+      if (modo === 'tempo') {
+        if (min.value === '' && sg.value === '') return null;
+        return (+min.value || 0) * 60 + Math.min(59, +sg.value || 0);
+      }
+      return met.value === '' ? null : Math.round(+met.value);
+    };
+    const salvar = salvarDepois('corrida', valor, estado, () => ({ modo }));
+    [min, sg, met].forEach((i) => (i.oninput = salvar));
+    function setModo(m, salvarAgora) {
+      modo = m;
+      bTempo.setAttribute('aria-pressed', m === 'tempo'); bDist.setAttribute('aria-pressed', m === 'distancia');
+      boxTempo.classList.toggle('oculto', m !== 'tempo'); boxDist.classList.toggle('oculto', m !== 'distancia');
+      if (salvarAgora && valor() !== null) salvar();
+    }
+    bTempo.onclick = () => setModo('tempo', true);
+    bDist.onclick = () => setModo('distancia', true);
+    setModo(modo, false);
+    return el('div', { className: 'card' },
+      el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('h2', { textContent: 'Corrida' }), estado),
+      el('div', { className: 'seg', style: 'margin-top:10px' }, bTempo, bDist),
+      boxTempo, boxDist);
+  }
+
+  function desenhar() {
+    pararTimers();
+    $('exercicios').replaceChildren(...exerciciosDe(atual).map(linhaExercicio));
+    $('corrida').replaceChildren(cartaoCorrida());
+  }
+
+  $('trocaProva').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b || b.dataset.v === atual.prova) return;
+    if (!confirm('Trocar a tabela para ' + cfg.provas[b.dataset.v].nome.toLowerCase() + '? Resultados de exercícios que não existem na outra tabela serão apagados.')) return;
+    try {
+      Object.assign(atual, await api('PATCH', '/api/candidatos/' + atual.id, { prova: b.dataset.v }));
+      abrir(atual.id);
+    } catch (err) { alert(err.message); }
+  });
+  $('excluir').addEventListener('click', async () => {
+    if (!confirm('Excluir ' + atual.nome + ' (' + fmtNum(atual.num) + ') e todos os resultados? Não dá para desfazer.')) return;
+    try {
+      await api('DELETE', '/api/candidatos/' + atual.id);
+      pararTimers(); await carregarLista(); mostrar('telaLista');
+    } catch (err) { alert(err.message); }
+  });
+
+  entrar();
+})();
+</script>
+</body>
+</html>

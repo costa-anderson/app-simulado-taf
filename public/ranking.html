@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulado TAF · Ranking</title>
+<meta name="theme-color" content="#0d2a5c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<script>document.documentElement.dataset.theme = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <a class="voltar" href="/">← Início</a>
+  <h1>Ranking</h1>
+  <p class="sub" id="explica">Cada prova vale até 100 pontos. O melhor do seu sexo leva 100.</p>
+  <div class="abas" id="abas">
+    <button type="button" data-v="G" aria-pressed="true">Geral</button>
+    <button type="button" data-v="M" aria-pressed="false">Masculino</button>
+    <button type="button" data-v="F" aria-pressed="false">Feminino</button>
+  </div>
+  <div class="filtro" id="filtro"></div>
+  <div class="podio" id="podio"></div>
+  <div id="lista"></div>
+  <p class="muted" style="font-size:13px;text-align:center;margin-top:16px">Atualiza sozinho a cada 10 segundos.</p>
+</main>
+
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await montarTopo('Ranking');
+  const $ = (id) => document.getElementById(id);
+  let dados = [], aba = 'G', filtro = 'total';
+
+  const nExs = Math.max(cfg.provas.M.exercicios.length, cfg.provas.F.exercicios.length);
+  const curto = (nome) => nome.split(/[\s-]/)[0];
+  function nomeProva(i, prova) {
+    if (i === nExs) return 'Corrida';
+    if (prova !== 'G') return cfg.provas[prova].exercicios[i]?.nome || '';
+    const m = cfg.provas.M.exercicios[i]?.nome, f = cfg.provas.F.exercicios[i]?.nome;
+    return m === f ? m : curto(m) + ' / ' + curto(f).toLowerCase();
+  }
+  // posição i da lista de provas do candidato; a corrida é sempre a última
+  const provaDe = (c, i) => (i === nExs ? c.provas[c.provas.length - 1] : c.provas[i]);
+
+  function desenharFiltro() {
+    const op = [['total', 'Pontuação total']];
+    for (let i = 0; i <= nExs; i++) op.push(['p' + i, nomeProva(i, aba)]);
+    $('filtro').replaceChildren(...op.map(([v, t]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', v === filtro);
+      b.onclick = () => { filtro = v; desenharFiltro(); desenhar(); };
+      return b;
+    }));
+  }
+
+  function desenhar() {
+    let l = dados.filter((c) => aba === 'G' || c.prova === aba);
+    const idx = filtro === 'total' ? null : +filtro.slice(1);
+    const pontos = (c) => (idx === null ? c.total : provaDe(c, idx)?.pontos);
+    const valido = (c) => (idx === null ? c.faltam === 0 : provaDe(c, idx)?.feito);
+    const ordem = (a, b) => (pontos(b) ?? 0) - (pontos(a) ?? 0) || a.num - b.num;
+    const rankeados = l.filter(valido).sort(ordem);
+    const resto = l.filter((c) => !valido(c)).sort(ordem);
+
+    // pódio (2º, 1º, 3º)
+    const pod = [rankeados[1], rankeados[0], rankeados[2]];
+    const cls = ['p2', 'p1', 'p3'], pos = [2, 1, 3];
+    $('podio').replaceChildren(...(rankeados.length ? pod.map((c, k) => {
+      const d = document.createElement('div');
+      if (!c) return d;
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.nome.split(' ').slice(0, 2).join(' ');
+      const pt = document.createElement('div'); pt.className = 'pt';
+      pt.textContent = idx === null ? fmtPts(c.total) + ' pts' : provaDe(c, idx).texto;
+      const bl = document.createElement('div'); bl.className = 'bloco ' + cls[k]; bl.textContent = pos[k];
+      d.append(nm, pt, bl);
+      return d;
+    }) : []));
+
+    const linhas = [];
+    // a posição conta empates: mesma pontuação, mesma posição
+    let ultimaPos = 0, ultimoPts = null;
+    rankeados.forEach((c, i) => {
+      const p = pontos(c);
+      if (p !== ultimoPts) { ultimaPos = i + 1; ultimoPts = p; }
+      if (i >= 3) linhas.push(linha(c, ultimaPos, idx, false));
+    });
+    for (const c of resto) linhas.push(linha(c, '–', idx, true));
+    if (!l.length) {
+      const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Ainda não tem resultados aqui.';
+      linhas.push(p);
+    }
+    $('lista').replaceChildren(...linhas);
+  }
+
+  function linha(c, pos, idx, incompleto) {
+    const d = document.createElement('div');
+    d.className = 'rk' + (incompleto ? ' incompleto' : '');
+    const ps = document.createElement('div'); ps.className = 'pos'; ps.textContent = pos;
+    const meio = document.createElement('div'); meio.style.minWidth = '0';
+    const nm = document.createElement('div'); nm.className = 'nm';
+    nm.textContent = fmtNum(c.num) + ' ' + c.nome + ' ';
+    const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = c.prova;
+    nm.appendChild(bd);
+    const det = document.createElement('div'); det.className = 'det';
+    if (incompleto && idx === null) det.textContent = 'Falta' + (c.faltam > 1 ? 'm ' : ' ') + c.faltam + ' prova' + (c.faltam > 1 ? 's' : '');
+    else if (incompleto) det.textContent = 'Ainda não fez esta prova';
+    else det.textContent = c.provas.filter((p) => p.feito).map((p, i) => curto(nomeProvaDoCand(c, p.campo)) + ' ' + p.texto).join(' · ');
+    meio.append(nm, det);
+    const pts = document.createElement('div'); pts.className = 'pts';
+    if (!incompleto || idx === null) {
+      const v = idx === null ? c.total : provaDe(c, idx).pontos;
+      pts.textContent = fmtPts(v);
+      const sm = document.createElement('small'); sm.textContent = idx === null ? (incompleto ? 'parcial' : 'pts') : provaDe(c, idx).texto;
+      pts.appendChild(sm);
+    } else pts.textContent = '—';
+    d.append(ps, meio, pts);
+    return d;
+  }
+  function nomeProvaDoCand(c, campo) {
+    if (campo === 'corrida') return 'Corrida';
+    return cfg.provas[c.prova].exercicios.find((e) => e.id === campo)?.nome || campo;
+  }
+
+  $('abas').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    aba = b.dataset.v;
+    $('abas').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    desenharFiltro(); desenhar();
+  });
+
+  async function carregar() {
+    try { dados = await (await fetch('/api/ranking')).json(); desenhar(); } catch {}
+  }
+  desenharFiltro();
+  await carregar();
+  setInterval(carregar, 10000);
+})();
+</script>
+</body>
+</html>
