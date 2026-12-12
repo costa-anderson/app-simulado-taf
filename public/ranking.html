@@ -72,6 +72,14 @@
   </div>
 </dialog>
 
+<dialog id="detalhe" aria-labelledby="detTitulo">
+  <div class="dlg-topo">
+    <h2 id="detTitulo">Detalhe</h2>
+    <button class="fechar" id="fecharDetalhe" type="button" aria-label="Fechar">✕</button>
+  </div>
+  <div class="dlg-corpo" id="detCorpo"></div>
+</dialog>
+
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
@@ -150,15 +158,12 @@
 
   function selo() { const s = document.createElement('span'); s.className = 'selo'; s.textContent = '✓ apto'; return s; }
 
-  function desenhar() {
-    const l = dados.filter((c) => aba === 'G' || c.prova === aba);
-    const idx = filtro === 'total' ? null : +filtro.slice(1);
+  // ordena e numera (empate só quando a nota e a corrida são iguais)
+  function classificar(l, idx) {
     const nota = (c) => (idx === null ? soma(c) : provaDe(c, idx)?.pontos ?? 0);
     const completo = (c) => (idx === null ? c.faltam === 0 : !!provaDe(c, idx)?.feito);
     const ord = l.slice().sort((a, b) =>
       (completo(b) - completo(a)) || (nota(b) - nota(a)) || (corridaPts(b) - corridaPts(a)) || (a.num - b.num));
-
-    // posições (empate só quando soma e corrida são iguais)
     const pos = new Map();
     let p = 0, chaveAnt = null;
     ord.forEach((c, i) => {
@@ -167,6 +172,13 @@
       if (ch !== chaveAnt) { p = i + 1; chaveAnt = ch; }
       pos.set(c, p);
     });
+    return { ord, pos, nota, completo };
+  }
+
+  function desenhar() {
+    const l = dados.filter((c) => aba === 'G' || c.prova === aba);
+    const idx = filtro === 'total' ? null : +filtro.slice(1);
+    const { ord, pos, nota, completo } = classificar(l, idx);
 
     const topo = ord.filter(completo).slice(0, 3);
     const cls = ['p2', 'p1', 'p3'];
@@ -179,6 +191,7 @@
       if (apto(c)) { pt.append(' '); pt.appendChild(selo()); }
       const bl = document.createElement('div'); bl.className = 'bloco ' + cls[k]; bl.textContent = pos.get(c);
       d.append(nm, pt, bl);
+      clicavel(d, c);
       return d;
     }) : []));
 
@@ -186,7 +199,8 @@
     if (ord.some(completo)) {
       const h = document.createElement('div'); h.className = 'grupo';
       h.textContent = 'Classificação completa · ' + ord.filter(completo).length;
-      linhas.push(h);
+      const dica = document.createElement('div'); dica.className = 'dica'; dica.textContent = 'Toque num nome para ver as marcas e os pontos.';
+      linhas.push(h, dica);
     }
     let avisouIncompleto = false;
     ord.forEach((c) => {
@@ -216,20 +230,12 @@
     const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = c.prova;
     nm.appendChild(bd);
     if (apto(c)) nm.appendChild(selo());
+    meio.appendChild(nm);
     const det = document.createElement('div'); det.className = 'det';
     if (idx !== null && !completo) det.textContent = 'Ainda não fez este exercício';
-    else {
-      const feitas = c.provas.filter((x) => x.feito);
-      feitas.forEach((x, k) => {
-        if (k) det.append(' · ');
-        const s = document.createElement('span');
-        s.textContent = curto(nomeCampo(c, x.campo)) + ' ' + x.texto + ' (' + fmtPts(x.pontos) + ')';
-        if (!x.apto) s.className = 'abaixo';
-        det.appendChild(s);
-      });
-      if (idx === null && c.faltam) det.append((feitas.length ? ' · ' : '') + 'falta' + (c.faltam > 1 ? 'm ' : ' ') + c.faltam);
-    }
-    meio.append(nm, det);
+    else if (idx !== null) det.textContent = provaDe(c, idx).texto;
+    else if (c.faltam) det.textContent = 'Falta' + (c.faltam > 1 ? 'm ' : ' ') + c.faltam + ' prova' + (c.faltam > 1 ? 's' : '');
+    if (det.textContent) meio.appendChild(det);
     const pts = document.createElement('div'); pts.className = 'pts';
     if (idx !== null && !completo) pts.textContent = '—';
     else {
@@ -238,8 +244,78 @@
       pts.appendChild(sm);
     }
     d.append(ps, meio, pts);
+    clicavel(d, c);
     return d;
   }
+
+  // ---------- detalhe do candidato ----------
+  function clicavel(el, c) {
+    el.classList.add('clicavel');
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Ver detalhe de ' + c.nome);
+    el.onclick = () => abrirDetalhe(c.num);
+    el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirDetalhe(c.num); } };
+  }
+  function cria(tag, cls, texto) { const e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined) e.textContent = texto; return e; }
+
+  function abrirDetalhe(num) {
+    const c = dados.find((x) => x.num === num);
+    if (!c) return;
+    const p = cfg.provas[c.prova];
+    $('detTitulo').textContent = fmtNum(c.num) + ' ' + c.nome;
+    const corpo = $('detCorpo');
+    corpo.replaceChildren();
+
+    // situação
+    const sit = cria('div', 'det-sit');
+    sit.append(cria('span', 'badge', 'Prova ' + p.nome.toLowerCase()), ' ');
+    if (apto(c)) sit.appendChild(selo());
+    else if (c.faltam) sit.appendChild(cria('span', 'tag-parcial', 'Falta' + (c.faltam > 1 ? 'm ' : ' ') + c.faltam + ' prova' + (c.faltam > 1 ? 's' : '')));
+    else sit.appendChild(cria('span', 'tag-inapto', 'Inapto: abaixo da meta em ' + c.provas.filter((x) => !x.apto).length));
+    corpo.appendChild(sit);
+
+    // posição no ranking geral e no da sua prova
+    const posicao = (lista) => {
+      const { pos } = classificar(lista, null);
+      return { p: pos.get(lista.find((x) => x.num === num)), de: lista.length };
+    };
+    const g = posicao(dados), s = posicao(dados.filter((x) => x.prova === c.prova));
+    const cards = cria('div', 'det-pos');
+    for (const [rot, v] of [['Geral', g], [p.nome, s]]) {
+      const k = cria('div', 'det-card');
+      k.append(cria('div', 'det-num', c.faltam ? v.p + 'º*' : v.p + 'º'), cria('div', 'det-rot', rot + ' · de ' + v.de));
+      cards.appendChild(k);
+    }
+    const tot = cria('div', 'det-card destaque');
+    tot.append(cria('div', 'det-num', fmtPts(soma(c))), cria('div', 'det-rot', c.faltam ? 'pontos (parcial)' : 'pontos no total'));
+    cards.appendChild(tot);
+    corpo.appendChild(cards);
+    if (c.faltam) corpo.appendChild(cria('p', 'muted', '* Posição provisória: ainda faltam provas.'));
+
+    // tabela de marcas e pontos
+    const t = cria('table', 'det-tab');
+    const cab = cria('tr');
+    for (const h of ['Exercício', 'Marca', 'Meta', 'Pontos']) cab.appendChild(cria('th', '', h));
+    t.appendChild(cab);
+    const metas = [...p.exercicios.map((e) => e.minimo + (e.tipo === 'segundos' ? ' s' : '')), p.corridaDistancia + ' m'];
+    c.provas.forEach((x, i) => {
+      const tr = cria('tr', x.feito ? (x.apto ? 'lt-ok' : 'lt-abaixo') : 'lt-falta');
+      let marca = x.feito ? x.texto : '—';
+      if (x.feito && x.campo === 'corrida' && /:/.test(x.texto)) marca += ' até ' + p.corridaDistancia + ' m';
+      tr.append(cria('td', '', nomeCampo(c, x.campo)), cria('td', 'v', marca), cria('td', '', metas[i]),
+        cria('td', 'v', x.feito ? fmtPts(x.pontos) + (x.apto ? ' ✓' : ' ✗') : '—'));
+      t.appendChild(tr);
+    });
+    const tt = cria('tr', 'lt-total');
+    tt.append(cria('td', '', 'Total'), cria('td'), cria('td', '', '400'), cria('td', 'v', fmtPts(soma(c))));
+    t.appendChild(tt);
+    corpo.appendChild(t);
+    corpo.appendChild(cria('p', 'muted', 'Pontos = marca ÷ meta × 100. Bater a meta exata vale 100. ✓ = bateu a meta, ✗ = ficou abaixo.'));
+    $('detalhe').showModal();
+  }
+  $('fecharDetalhe').onclick = () => $('detalhe').close();
+  $('detalhe').addEventListener('click', (e) => { if (e.target === $('detalhe')) $('detalhe').close(); });
 
   $('abas').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;

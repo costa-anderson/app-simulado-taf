@@ -303,3 +303,27 @@ body.inicio main { flex: 1; display: flex; flex-direction: column; gap: 10px; wi
 }
 .editar:hover { border-color: var(--sel-borda); }
 .cab-cand .editar { width: 44px; height: 44px; min-height: 44px; }
+
+/* ranking: linha clicável e modal de detalhe */
+.clicavel { cursor: pointer; }
+.rk.clicavel:hover, .rk.clicavel:focus-visible { border-color: var(--sel-borda); outline: none; }
+.podio .clicavel:focus-visible { outline: 2px solid var(--sel-borda); outline-offset: 2px; border-radius: 12px; }
+.dica { font-size: 12px; color: var(--muted); margin: -2px 2px 8px; }
+.det-sit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 10px; }
+.tag-inapto { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--danger-bg); color: var(--danger); }
+.tag-parcial { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--field); color: var(--muted); border: 1px solid var(--border); }
+.det-pos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.det-card { background: var(--field); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.det-card.destaque { background: var(--a10); border-color: var(--a10); color: var(--on10); }
+.det-card.destaque .det-rot { color: var(--on10); opacity: .8; }
+.det-num { font-size: 24px; font-weight: 900; line-height: 1.1; }
+.det-rot { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+table.det-tab { width: 100%; font-size: 14px; border-collapse: collapse; margin: 4px 0 8px; }
+table.det-tab th { font-size: 11px; cursor: default; padding: 6px 4px; }
+table.det-tab td { padding: 9px 4px; white-space: normal; }
+table.det-tab td.v, table.det-tab th:nth-child(2), table.det-tab th:nth-child(4) { text-align: right; }
+table.det-tab td:nth-child(3), table.det-tab th:nth-child(3) { color: var(--muted); text-align: right; }
+table.det-tab tr.lt-ok td:last-child { color: var(--ok); }
+table.det-tab tr.lt-abaixo td.v { color: var(--danger); }
+table.det-tab tr.lt-falta td { color: var(--muted); }
+table.det-tab tr.lt-total td { font-weight: 900; font-size: 16px; border-bottom: none; border-top: 2px solid var(--border); }
