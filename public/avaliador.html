@@ -54,6 +54,7 @@
       </div>
       <button class="editar" id="editarAtual" type="button" aria-label="Editar cadastro">✎</button>
     </div>
+    <div class="dica">Segure um exercício para ampliar.</div>
     <div class="card" id="exercicios"></div>
     <div id="corrida"></div>
     <div class="estado salvo" id="estadoGeral" style="text-align:center;font-size:14px"></div>
@@ -88,6 +89,27 @@
     <button class="btn sec peq" id="excluir" type="button" style="color:var(--danger);width:100%">Excluir cadastro</button>
   </section>
 </main>
+
+<!-- EXERCÍCIO AMPLIADO (segurar a linha) -->
+<dialog id="foco" class="foco" aria-labelledby="fNome">
+  <div class="dlg-topo">
+    <h2 id="fNome"></h2>
+    <button class="fechar" id="fFechar" type="button" aria-label="Fechar">✕</button>
+  </div>
+  <div class="foco-corpo">
+    <div class="foco-cand" id="fCand"></div>
+    <div class="foco-info" id="fInfo"></div>
+    <input id="fValor" type="number" inputmode="numeric" min="0" placeholder="–" aria-label="Valor">
+    <div class="foco-pts" id="fPts"></div>
+    <div class="foco-bts">
+      <button type="button" id="fMenos" aria-label="Menos 1">−</button>
+      <button type="button" id="fMais" class="mais" aria-label="Mais 1">+</button>
+    </div>
+    <button type="button" id="fCrono" class="foco-crono"></button>
+    <div class="estado" id="fEstado"></div>
+    <button type="button" class="btn destaque" id="fPronto">Pronto</button>
+  </div>
+</dialog>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -275,10 +297,74 @@
       };
     }
     const sub = (ex.minimo ? 'mín. ' + ex.minimo : '') + (seg ? ' s' : ' rep.');
-    return el('div', { className: 'ex' },
+    const linha = el('div', { className: 'ex' },
       el('div', { className: 'nm' }, ex.nome, el('small', {}, sub, ptsVivo, el('br'), estado), crono),
       menos, inp, mais);
+    segurar(linha, () => ampliar({ ex, inp, menos, mais, crono, estado }));
+    return linha;
   }
+
+  // ---------- segurar para ampliar ----------
+  function segurar(alvo, acao) {
+    let t = null, x0 = 0, y0 = 0;
+    const cancelar = () => { clearTimeout(t); t = null; alvo.classList.remove('segurando'); };
+    alvo.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, input')) return;
+      x0 = e.clientX; y0 = e.clientY;
+      alvo.classList.add('segurando');
+      t = setTimeout(() => { cancelar(); navigator.vibrate?.(30); acao(); }, 450);
+    });
+    alvo.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) cancelar(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => alvo.addEventListener(ev, cancelar));
+    alvo.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // O modal mexe nos mesmos campos da linha: o que muda aqui salva igual.
+  let focoAtual = null, focoLoop = null;
+  function ampliar(f) {
+    focoAtual = f;
+    const seg = f.ex.tipo === 'segundos';
+    $('fNome').textContent = f.ex.nome;
+    $('fCand').textContent = fmtNum(atual.num) + ' ' + atual.nome;
+    $('fInfo').textContent = (seg ? 'Segundos' : 'Repetições') + (f.ex.minimo ? ' · meta ' + f.ex.minimo + (seg ? ' s' : '') + ' = 100 pts' : '');
+    $('fValor').value = f.inp.value;
+    $('fCrono').classList.toggle('oculto', !f.crono);
+    sincronizar();
+    clearInterval(focoLoop);
+    focoLoop = setInterval(sincronizar, 150);
+    $('foco').showModal();
+  }
+  function sincronizar() {
+    const f = focoAtual; if (!f) return;
+    if (document.activeElement !== $('fValor')) $('fValor').value = f.inp.value;
+    const v = f.inp.value, m = f.ex.minimo;
+    const pts = $('fPts');
+    if (v === '' || !m) { pts.textContent = ''; pts.className = 'foco-pts'; }
+    else {
+      const ok = +v >= m;
+      pts.textContent = fmtPts(+v / m * 100) + ' pts · ' + (ok ? 'bateu a meta ✓' : 'abaixo da meta ✗');
+      pts.className = 'foco-pts ' + (ok ? 'ok-txt' : 'ruim-txt');
+    }
+    $('fValor').classList.toggle('apto', v !== '' && m && +v >= m);
+    $('fValor').classList.toggle('inapto', v !== '' && m && +v < m);
+    $('fEstado').textContent = f.estado.textContent;
+    $('fEstado').className = f.estado.className;
+    if (f.crono) { $('fCrono').textContent = f.crono.textContent; $('fCrono').className = 'foco-crono ' + f.crono.className.replace('crono', '').trim(); }
+  }
+  function fecharFoco() { clearInterval(focoLoop); focoAtual = null; if ($('foco').open) $('foco').close(); }
+  $('fMenos').onclick = () => { focoAtual?.menos.click(); sincronizar(); };
+  $('fMais').onclick = () => { focoAtual?.mais.click(); sincronizar(); };
+  $('fCrono').onclick = () => { focoAtual?.crono?.click(); sincronizar(); };
+  $('fValor').addEventListener('input', () => {
+    if (!focoAtual) return;
+    focoAtual.inp.value = $('fValor').value;
+    focoAtual.inp.dispatchEvent(new Event('input'));
+    sincronizar();
+  });
+  $('fFechar').onclick = fecharFoco;
+  $('fPronto').onclick = fecharFoco;
+  $('foco').addEventListener('close', () => { clearInterval(focoLoop); focoAtual = null; });
+  $('foco').addEventListener('click', (e) => { if (e.target === $('foco')) fecharFoco(); });
 
   function cartaoCorrida() {
     const prova = cfg.provas[atual.prova];
@@ -321,6 +407,7 @@
   }
 
   function desenhar() {
+    fecharFoco();
     pararTimers();
     $('exercicios').replaceChildren(...exerciciosDe(atual).map(linhaExercicio));
     $('corrida').replaceChildren(cartaoCorrida());

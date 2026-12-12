@@ -1,5 +1,5 @@
 // Service worker: guarda as telas para abrir rápido; dados (API) sempre vêm do servidor.
-const CACHE = 'taf-v9';
+const CACHE = 'taf-v10';
 const TELAS = ['./', 'index.html', 'cadastro.html', 'avaliador.html', 'ranking.html', 'resultados.html', 'app.css', 'config.js', 'common.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
