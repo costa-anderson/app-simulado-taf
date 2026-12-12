@@ -94,14 +94,19 @@ process.on('SIGTERM', encerrar);
 process.on('SIGHUP', encerrar); // janela fechada no X (Windows)
 
 // ---------- pontuação ----------
-// Cada prova vale até 100 pontos: o melhor resultado do mesmo sexo (tabela) leva 100,
-// os outros recebem a proporção. Corrida compara velocidade (metros por segundo),
-// assim "tempo até X m" e "distância em 12 min" entram na mesma conta.
-function metrica(campo, r, prova) {
+// Índices do edital: cada prova é apto/inapto pelo mínimo da tabela (masculina ou feminina).
+// Nota de cada prova = resultado ÷ índice mínimo × 100 (100% = bateu o índice no limite).
+// Corrida: "distância em 12 min" usa metros ÷ mínimo; "tempo até X m" usa 12:00 ÷ tempo
+// (chegar aos X m antes de 12 min equivale a correr mais que o mínimo em 12 min).
+function percentual(campo, r, prova) {
   if (!r) return null;
-  if (campo !== 'corrida') return r.valor;
-  if (r.modo === 'tempo') return r.valor > 0 ? config.provas[prova].corridaDistancia / r.valor : 0;
-  return r.valor / (config.corridaMinutos * 60);
+  const p = config.provas[prova];
+  if (campo !== 'corrida') {
+    const ex = p.exercicios.find((e) => e.id === campo);
+    return ex && ex.minimo ? (r.valor / ex.minimo) * 100 : null;
+  }
+  if (r.modo === 'tempo') return r.valor > 0 ? ((config.corridaMinutos * 60) / r.valor) * 100 : 0;
+  return (r.valor / p.corridaDistancia) * 100;
 }
 function textoResultado(campo, r, prova) {
   if (!r) return '';
@@ -116,21 +121,21 @@ function ranking() {
   const lista = [];
   for (const prova of Object.keys(config.provas)) {
     const campos = [...config.provas[prova].exercicios.map((e) => e.id), 'corrida'];
-    const cands = db.candidatos.filter((c) => c.prova === prova);
-    const melhor = {};
-    for (const campo of campos) {
-      melhor[campo] = Math.max(0, ...cands.map((c) => metrica(campo, c.resultados[campo], prova) ?? 0));
-    }
-    for (const c of cands) {
+    for (const c of db.candidatos.filter((x) => x.prova === prova)) {
       const provas = campos.map((campo) => {
         const r = c.resultados[campo];
-        const m = metrica(campo, r, prova);
-        const pontos = m === null ? null : melhor[campo] > 0 ? Math.round((m / melhor[campo]) * 1000) / 10 : 0;
-        return { campo, feito: !!r, texto: textoResultado(campo, r, prova), pontos };
+        const pct = percentual(campo, r, prova);
+        return {
+          campo, feito: !!r, texto: textoResultado(campo, r, prova),
+          pontos: pct === null ? null : Math.round(pct * 10) / 10,
+          apto: pct === null ? null : pct >= 100 - 1e-9,
+        };
       });
-      const total = Math.round(provas.reduce((s, p) => s + (p.pontos || 0), 0) * 10) / 10;
-      const faltam = provas.filter((p) => !p.feito).length;
-      lista.push({ num: c.num, nome: c.nome, sexo: c.sexo, prova, total, faltam, provas });
+      const feitas = provas.filter((p) => p.feito);
+      const total = feitas.length ? Math.round((feitas.reduce((s, p) => s + p.pontos, 0) / feitas.length) * 10) / 10 : 0;
+      const faltam = provas.length - feitas.length;
+      const reprovadas = feitas.filter((p) => !p.apto).length;
+      lista.push({ num: c.num, nome: c.nome, sexo: c.sexo, prova, total, faltam, reprovadas, apto: faltam === 0 && reprovadas === 0, provas });
     }
   }
   return lista;

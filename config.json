@@ -9,48 +9,18 @@
       "nome": "Masculina",
       "corridaDistancia": 2200,
       "exercicios": [
-        {
-          "id": "meio_sugado",
-          "nome": "Meio-sugado",
-          "tipo": "reps",
-          "tempo": 60
-        },
-        {
-          "id": "abdominal",
-          "nome": "Abdominal remador",
-          "tipo": "reps",
-          "tempo": 60
-        },
-        {
-          "id": "barra",
-          "nome": "Barra fixa",
-          "tipo": "reps",
-          "tempo": 60
-        }
+        { "id": "meio_sugado", "nome": "Meio-sugado", "tipo": "reps", "tempo": 60, "minimo": 25 },
+        { "id": "abdominal", "nome": "Abdominal remador", "tipo": "reps", "tempo": 60, "minimo": 35 },
+        { "id": "barra", "nome": "Barra fixa", "tipo": "reps", "tempo": 0, "minimo": 4 }
       ]
     },
     "F": {
       "nome": "Feminina",
       "corridaDistancia": 1900,
       "exercicios": [
-        {
-          "id": "meio_sugado",
-          "nome": "Meio-sugado",
-          "tipo": "reps",
-          "tempo": 60
-        },
-        {
-          "id": "abdominal",
-          "nome": "Abdominal remador",
-          "tipo": "reps",
-          "tempo": 60
-        },
-        {
-          "id": "isometria",
-          "nome": "Barra isométrica",
-          "tipo": "segundos",
-          "meta": 15
-        }
+        { "id": "meio_sugado", "nome": "Meio-sugado", "tipo": "reps", "tempo": 60, "minimo": 20 },
+        { "id": "abdominal", "nome": "Abdominal remador", "tipo": "reps", "tempo": 60, "minimo": 25 },
+        { "id": "isometria", "nome": "Barra isométrica", "tipo": "segundos", "minimo": 15 }
       ]
     }
   }

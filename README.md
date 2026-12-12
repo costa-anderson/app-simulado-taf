@@ -38,15 +38,21 @@ Depois disso o `iniciar.bat` abre o túnel sozinho e mostra o link `https://xxxx
 - Para zerar o simulado, feche o servidor e apague `data/db.json`.
 - A pasta `data/` não vai para o GitHub: nomes, telefones e PIN ficam só no PC.
 
-## Pontuação do ranking
+## Pontuação do ranking (índices do edital)
 
-Cada prova vale até 100 pontos. O melhor resultado entre os candidatos da mesma tabela (masculina ou feminina) leva 100, e os outros recebem a proporção.
+Índices mínimos do edital PMMA / CBMMA (a natação não entra no simulado):
 
-- Repetições e segundos: `pontos = resultado ÷ melhor × 100`.
-- Corrida: compara a velocidade, então "tempo até 2200/1900 m" e "distância em 12 min" entram na mesma conta. Correr mais rápido dá mais pontos.
-- Total: soma das 4 provas, até 400. Só entra no pódio quem fez todas; os outros aparecem embaixo com o total parcial.
+| Prova | Masculino | Feminino |
+| --- | --- | --- |
+| Meio-sugado (1 min) | 25 | 20 |
+| Abdominal remador (1 min) | 35 | 25 |
+| Barra | 4 repetições | 15 s de isometria |
+| Corrida 12 min | 2200 m | 1900 m |
 
-Como a conta é relativa ao melhor do mesmo sexo, homens e mulheres disputam o ranking geral em pé de igualdade. A pontuação muda conforme novos resultados entram.
+- Cada prova é **apta** se bater o mínimo. Apto no TAF = apto nas 4.
+- Nota de cada prova: `resultado ÷ mínimo × 100` (o mínimo exato dá 100%). Na corrida por tempo: `12:00 ÷ tempo até a distância mínima`.
+- Nota final: média das 4 provas. Ranking: aptos pela nota, depois inaptos, depois quem não terminou.
+- A tela de ranking tem um botão **Regras** que explica tudo isso para os candidatos.
 
 ## Provas
 

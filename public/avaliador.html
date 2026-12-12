@@ -217,6 +217,8 @@
     menos.setAttribute('aria-label', 'Menos 1'); mais.setAttribute('aria-label', 'Mais 1');
     menos.onclick = () => { inp.value = Math.max(0, (+inp.value || 0) - 1); salvar(); };
     mais.onclick = () => { inp.value = (+inp.value || 0) + 1; salvar(); };
+    const cor = () => { inp.classList.toggle('apto', inp.value !== '' && ex.minimo && +inp.value >= ex.minimo); inp.classList.toggle('inapto', inp.value !== '' && ex.minimo && +inp.value < ex.minimo); };
+    inp.addEventListener('input', cor); menos.addEventListener('click', cor); mais.addEventListener('click', cor); cor();
     inp.oninput = salvar;
 
     // cronômetro opcional (toque para iniciar / parar)
@@ -228,7 +230,7 @@
       const reset = () => { clearInterval(id); id = null; crono.className = 'crono'; crono.textContent = rotulo; };
       crono.onclick = () => {
         if (id) {
-          if (seg) { inp.value = Math.floor((Date.now() - inicio) / 1000); salvar(); }
+          if (seg) { inp.value = Math.floor((Date.now() - inicio) / 1000); cor(); salvar(); }
           return reset();
         }
         inicio = Date.now(); crono.className = 'crono rodando';
@@ -237,7 +239,7 @@
           const s = (Date.now() - inicio) / 1000;
           if (seg) {
             crono.textContent = '⏹ ' + mmss(Math.floor(s)) + ' · parar';
-            if (ex.meta && s >= ex.meta && !avisou) { avisou = true; apito(); }
+            if (ex.minimo && s >= ex.minimo && !avisou) { avisou = true; apito(); }
           } else {
             const rest = ex.tempo - s;
             crono.textContent = '⏹ ' + mmss(Math.ceil(rest));
@@ -247,7 +249,7 @@
         timers.push(id);
       };
     }
-    const sub = seg ? 'segundos' + (ex.meta ? ' · meta ' + ex.meta : '') : 'repetições';
+    const sub = (seg ? 'segundos' : 'repetições') + (ex.minimo ? ' · mín. ' + ex.minimo : '');
     return el('div', { className: 'ex' },
       el('div', { className: 'nm' }, ex.nome, el('small', {}, sub, ' ', estado), crono),
       menos, inp, mais);
@@ -288,6 +290,7 @@
     setModo(modo, false);
     return el('div', { className: 'card' },
       el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('h2', { textContent: 'Corrida' }), estado),
+      el('div', { className: 'muted', style: 'font-size:13px', textContent: 'Índice: ' + prova.corridaDistancia + ' m em ' + cfg.corridaMinutos + ' min' }),
       el('div', { className: 'seg', style: 'margin-top:10px' }, bTempo, bDist),
       boxTempo, boxDist);
   }
