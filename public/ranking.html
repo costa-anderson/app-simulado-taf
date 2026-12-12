@@ -18,7 +18,7 @@
     <h1 style="flex:1">Ranking</h1>
     <button class="btn sec peq" id="abrirRegras" type="button">ⓘ Regras</button>
   </div>
-  <p class="sub">Bater o índice mínimo do edital vale 100 pontos em cada prova. Todo mundo entra no ranking.</p>
+  <p class="sub">Índice do edital = 100 pontos por exercício (400 no total). <span class="selo">✓ apto</span> = bateu os 4 índices.</p>
   <div class="abas" id="abas">
     <button type="button" data-v="G" aria-pressed="true">Geral</button>
     <button type="button" data-v="M" aria-pressed="false">Masculino</button>
@@ -36,33 +36,38 @@
     <button class="fechar" id="fecharRegras" type="button" aria-label="Fechar">✕</button>
   </div>
   <div class="dlg-corpo">
-    <h3>Índices do edital = 100 pontos</h3>
+    <h3>1. Regra geral</h3>
+    <p>Cada um dos 4 exercícios vale <b>100 pontos</b> quando o candidato faz exatamente o mínimo do edital. A nota máxima base é <b>400 pontos</b>.</p>
+    <p class="ex-regra"><b>Pontos do exercício = (marca feita ÷ meta do edital) × 100</b></p>
+    <ul>
+      <li>Bateu o mínimo exato: 100 pontos.</li>
+      <li>Fez abaixo do mínimo: menos de 100, proporcional ao que fez.</li>
+      <li>Fez acima do mínimo: mais de 100, com bônus proporcional.</li>
+    </ul>
+
+    <h3>2. Metas (= 100 pontos)</h3>
     <table class="indices" id="tabIndices"></table>
-    <p class="muted" style="font-size:13px">A natação não entra neste simulado.</p>
+    <p class="muted" style="font-size:13px">A natação não entra neste simulado. Se a corrida for lançada como tempo até a meta, a conta é 12:00 ÷ tempo × 100 (chegar aos 2200 m em 10:00 dá 120 pontos).</p>
 
-    <h3>Apto ou inapto</h3>
-    <p>No concurso o TAF é só eliminatório: para ser <b>apto</b> é preciso bater o mínimo em <b>todas</b> as provas. Ficar abaixo em uma só já deixa <b>inapto</b>.</p>
+    <h3>3. Exemplos</h3>
+    <div id="exemplos"></div>
 
-    <h3>Como sai a nota</h3>
-    <p>Em cada prova, o índice mínimo do edital vale <b>100 pontos</b>. Quem faz mais ganha mais, na mesma proporção: <b>pontos = resultado ÷ mínimo × 100</b>.</p>
-    <p class="ex-regra" id="exemplo"></p>
-    <p>Na corrida vale a distância em 12 min (metros ÷ mínimo). Se o avaliador lançou o tempo até a distância mínima, a conta é 12:00 ÷ tempo. Exemplo: chegar aos 2200 m em 10:00 dá 120 pontos.</p>
-    <p>A <b>nota final</b> é a média dos pontos das 4 provas. Como cada um é comparado com o índice do próprio sexo, homens e mulheres disputam o ranking geral em pé de igualdade.</p>
+    <h3>4. Ordem e desempate</h3>
+    <ul>
+      <li>Ranking pela <b>soma dos pontos</b>, do maior para o menor. Todo mundo entra, inclusive quem ficou abaixo de alguma meta.</li>
+      <li>Empate na soma: ganha quem fez <b>mais pontos na corrida</b>.</li>
+      <li>Quem ainda não fez as 4 provas aparece no fim, com a soma parcial.</li>
+      <li>O filtro por exercício mostra a classificação só daquele exercício.</li>
+    </ul>
 
-    <h3>Ordem do ranking</h3>
-    <ol>
-      <li><b>Aptos</b> (bateram as 4 provas), da maior para a menor nota.</li>
-      <li><b>Inaptos</b> (ficaram abaixo em alguma prova), pela nota. A prova abaixo do índice aparece em vermelho.</li>
-      <li>Quem <b>ainda não terminou</b>, pela nota parcial.</li>
-    </ol>
-    <p>Todo mundo recebe posição. O pódio mostra os 3 primeiros da lista.</p>
-    <p>Notas iguais dividem a mesma posição. O filtro por prova mostra a classificação só daquela prova.</p>
+    <h3>5. Selo de apto</h3>
+    <p>Quem fez <b>100 ou mais em todos</b> os exercícios ganha o selo <span class="selo">✓ apto</span>. No edital real, ficar abaixo em um só elimina o candidato, então o selo mostra quem passaria no TAF de verdade. Pontos abaixo da meta aparecem em vermelho.</p>
 
     <h3>Lembretes do edital</h3>
     <ul>
       <li>Meio-sugado e abdominal: máximo de repetições corretas em 1 minuto.</li>
-      <li>Barra masculina: repetições sem limite de tempo. Barra feminina: sustentar no mínimo 15 s com o queixo acima da barra.</li>
-      <li>No concurso, quem não atinge o mínimo em meio-sugado, barra ou abdominal tem direito a uma segunda tentativa, depois de 5 minutos. A corrida tem tentativa única.</li>
+      <li>Barra masculina: repetições sem limite de tempo. Barra feminina: sustentar com o queixo acima da barra.</li>
+      <li>No concurso, quem não atinge o mínimo em meio-sugado, barra ou abdominal tem uma segunda tentativa depois de 5 minutos. A corrida tem tentativa única.</li>
     </ul>
   </div>
 </dialog>
@@ -73,28 +78,45 @@
   const cfg = await montarTopo('Ranking');
   const $ = (id) => document.getElementById(id);
   let dados = [], aba = 'G', filtro = 'total';
+  const M = cfg.provas.M, F = cfg.provas.F;
+  const nExs = Math.max(M.exercicios.length, F.exercicios.length);
+  const unid = (ex) => (ex.tipo === 'segundos' ? ' s' : ' rep.');
 
-  // ----- regras -----
-  const nExs = Math.max(cfg.provas.M.exercicios.length, cfg.provas.F.exercicios.length);
+  // ----- regras: tabela e exemplos a partir do config -----
   (() => {
-    const M = cfg.provas.M, F = cfg.provas.F;
-    const fmtMin = (ex) => ex ? ex.minimo + (ex.tipo === 'segundos' ? ' s' : ' rep.') : '–';
-    const linhas = [['Prova (100 pts)', 'Masc.', 'Fem.']];
+    const linhas = [['Exercício', 'Masc.', 'Fem.']];
     for (let i = 0; i < nExs; i++) {
       const m = M.exercicios[i], f = F.exercicios[i];
-      linhas.push([m.nome === f.nome ? m.nome : m.nome + ' / ' + f.nome.toLowerCase(), fmtMin(m), fmtMin(f)]);
+      linhas.push([m.nome === f.nome ? m.nome : m.nome + ' / ' + f.nome.toLowerCase(), m.minimo + unid(m), f.minimo + unid(f)]);
     }
     linhas.push(['Corrida ' + cfg.corridaMinutos + ' min', M.corridaDistancia + ' m', F.corridaDistancia + ' m']);
-    const t = $('tabIndices');
     linhas.forEach((l, i) => {
       const tr = document.createElement('tr');
       l.forEach((v) => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = v; tr.appendChild(c); });
-      t.appendChild(tr);
+      $('tabIndices').appendChild(tr);
     });
-    const ab = M.exercicios.find((e) => e.id === 'abdominal') || M.exercicios[0];
-    $('exemplo').textContent = 'Exemplo: ' + ab.nome.toLowerCase() + ' masculino, ' + ab.minimo + ' = 100 pontos. Quem fez ' +
-      Math.round(ab.minimo * 1.2) + ' tira ' + fmtPts(Math.round(ab.minimo * 1.2) / ab.minimo * 100) + ' pontos; quem fez ' +
-      (ab.minimo - 3) + ' tira ' + fmtPts((ab.minimo - 3) / ab.minimo * 100) + ' pontos e fica inapto.';
+
+    function exemplo(titulo, prova, marcas, corrida) {
+      const box = document.createElement('div'); box.className = 'ex-regra'; box.style.marginBottom = '10px';
+      const t = document.createElement('b'); t.textContent = titulo; box.appendChild(t);
+      const ul = document.createElement('ul'); ul.style.margin = '4px 0';
+      let soma = 0;
+      const itens = prova.exercicios.map((ex, i) => [ex.nome, marcas[i], ex.minimo, unid(ex)]);
+      itens.push(['Corrida', corrida, prova.corridaDistancia, ' m']);
+      for (const [nome, feito, meta, u] of itens) {
+        const p = feito / meta * 100; soma += Math.round(p * 10) / 10;
+        const li = document.createElement('li');
+        li.textContent = nome + ': ' + feito + ' ÷ ' + meta + ' × 100 = ' + fmtPts(p) + ' pts' + (p < 100 ? ' (abaixo da meta)' : p > 100 ? ' (acima da meta)' : ' (bateu a meta)');
+        if (p < 100) li.className = 'abaixo';
+        ul.appendChild(li);
+      }
+      box.appendChild(ul);
+      const tot = document.createElement('div'); tot.innerHTML = '<b></b>'; tot.firstChild.textContent = 'Total: ' + fmtPts(soma) + ' pontos';
+      box.appendChild(tot);
+      $('exemplos').appendChild(box);
+    }
+    exemplo('Masculino: 20 meio-sugados, 35 abdominais, 5 barras e 2000 m', M, [20, 35, 5], 2000);
+    exemplo('Feminino: 22 meio-sugados, 20 abdominais, 15 s de barra e 2090 m', F, [22, 20, 15], 2090);
   })();
   $('abrirRegras').onclick = () => $('regras').showModal();
   $('fecharRegras').onclick = () => $('regras').close();
@@ -105,14 +127,17 @@
   function nomeProva(i, prova) {
     if (i === nExs) return 'Corrida';
     if (prova !== 'G') return cfg.provas[prova].exercicios[i]?.nome || '';
-    const m = cfg.provas.M.exercicios[i]?.nome, f = cfg.provas.F.exercicios[i]?.nome;
+    const m = M.exercicios[i]?.nome, f = F.exercicios[i]?.nome;
     return m === f ? m : curto(m) + ' / ' + curto(f).toLowerCase();
   }
   const provaDe = (c, i) => (i === nExs ? c.provas[c.provas.length - 1] : c.provas[i]);
+  const corridaPts = (c) => c.provas[c.provas.length - 1].pontos ?? 0;
+  const soma = (c) => Math.round(c.provas.reduce((s, p) => s + (p.pontos || 0), 0) * 10) / 10;
+  const apto = (c) => c.provas.every((p) => p.feito && p.apto);
   const nomeCampo = (c, campo) => campo === 'corrida' ? 'Corrida' : cfg.provas[c.prova].exercicios.find((e) => e.id === campo)?.nome || campo;
 
   function desenharFiltro() {
-    const op = [['total', 'Nota geral']];
+    const op = [['total', 'Total']];
     for (let i = 0; i <= nExs; i++) op.push(['p' + i, nomeProva(i, aba)]);
     $('filtro').replaceChildren(...op.map(([v, t]) => {
       const b = document.createElement('button');
@@ -122,84 +147,88 @@
     }));
   }
 
+  function selo() { const s = document.createElement('span'); s.className = 'selo'; s.textContent = '✓ apto'; return s; }
+
   function desenhar() {
     const l = dados.filter((c) => aba === 'G' || c.prova === aba);
     const idx = filtro === 'total' ? null : +filtro.slice(1);
-    const nota = (c) => (idx === null ? c.total : provaDe(c, idx)?.pontos ?? 0);
-    // grupo: 0 = apto, 1 = inapto completo, 2 = incompleto
-    const grupo = (c) => {
-      if (idx === null) return c.apto ? 0 : c.faltam === 0 ? 1 : 2;
-      const p = provaDe(c, idx);
-      return !p?.feito ? 2 : p.apto ? 0 : 1;
-    };
-    const ord = l.slice().sort((a, b) => grupo(a) - grupo(b) || nota(b) - nota(a) || a.num - b.num);
+    const nota = (c) => (idx === null ? soma(c) : provaDe(c, idx)?.pontos ?? 0);
+    const completo = (c) => (idx === null ? c.faltam === 0 : !!provaDe(c, idx)?.feito);
+    const ord = l.slice().sort((a, b) =>
+      (completo(b) - completo(a)) || (nota(b) - nota(a)) || (corridaPts(b) - corridaPts(a)) || (a.num - b.num));
 
-    const topo = ord.filter((c) => grupo(c) !== 2 || idx === null).slice(0, 3);
-    const pod = [topo[1], topo[0], topo[2]];
-    const cls = ['p2', 'p1', 'p3'], pos = [2, 1, 3];
-    $('podio').replaceChildren(...(topo.length ? pod.map((c, k) => {
+    // posições (empate só quando soma e corrida são iguais)
+    const pos = new Map();
+    let p = 0, chaveAnt = null;
+    ord.forEach((c, i) => {
+      if (!completo(c)) { if (idx === null) { const ch = 'i' + nota(c); if (ch !== chaveAnt) { p = i + 1; chaveAnt = ch; } pos.set(c, p); } else pos.set(c, '–'); return; }
+      const ch = nota(c) + '|' + corridaPts(c);
+      if (ch !== chaveAnt) { p = i + 1; chaveAnt = ch; }
+      pos.set(c, p);
+    });
+
+    const topo = ord.filter(completo).slice(0, 3);
+    const cls = ['p2', 'p1', 'p3'];
+    $('podio').replaceChildren(...(topo.length ? [topo[1], topo[0], topo[2]].map((c, k) => {
       const d = document.createElement('div');
       if (!c) return d;
       const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.nome.split(' ').slice(0, 2).join(' ');
       const pt = document.createElement('div'); pt.className = 'pt';
-      pt.textContent = (idx === null ? fmtPts(c.total) + ' pts' : provaDe(c, idx).texto) + (grupo(c) === 1 ? ' · inapto' : grupo(c) === 2 ? ' · parcial' : '');
-      const bl = document.createElement('div'); bl.className = 'bloco ' + cls[k]; bl.textContent = pos[k];
+      pt.textContent = idx === null ? fmtPts(soma(c)) + ' pts' : provaDe(c, idx).texto + ' · ' + fmtPts(nota(c)) + ' pts';
+      if (apto(c)) { pt.append(' '); pt.appendChild(selo()); }
+      const bl = document.createElement('div'); bl.className = 'bloco ' + cls[k]; bl.textContent = pos.get(c);
       d.append(nm, pt, bl);
       return d;
     }) : []));
 
     const linhas = [];
-    let titulo = -1, posAtual = 0, notaAnt = null, grupoAnt = null;
-    ord.forEach((c, i) => {
-      const g = grupo(c);
-      if (g !== titulo) {
-        titulo = g;
-        const nomes = ['Aptos', 'Inaptos', 'Ainda não terminaram'];
-        if (!(g === 0 && ord.filter((x) => grupo(x) === 0).length <= 3)) {
-          const h = document.createElement('div'); h.className = 'grupo'; h.textContent = nomes[g] + ' · ' + ord.filter((x) => grupo(x) === g).length;
-          linhas.push(h);
-        }
+    let avisouIncompleto = false;
+    ord.forEach((c) => {
+      if (topo.includes(c)) return;
+      if (!completo(c) && !avisouIncompleto) {
+        avisouIncompleto = true;
+        const h = document.createElement('div'); h.className = 'grupo';
+        h.textContent = (idx === null ? 'Ainda não terminaram' : 'Ainda não fizeram este exercício') + ' · ' + ord.filter((x) => !completo(x)).length;
+        linhas.push(h);
       }
-      const semPosicao = idx !== null && g === 2;
-      if (!semPosicao && (nota(c) !== notaAnt || g !== grupoAnt)) { posAtual = i + 1; notaAnt = nota(c); grupoAnt = g; }
-      if (i >= topo.length || semPosicao) linhas.push(linha(c, semPosicao ? '–' : posAtual, idx, g));
+      linhas.push(linha(c, pos.get(c), idx, completo(c)));
     });
     if (!l.length) {
-      const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Ainda não tem resultados aqui.';
-      linhas.push(p);
+      const pp = document.createElement('p'); pp.className = 'muted'; pp.textContent = 'Ainda não tem resultados aqui.';
+      linhas.push(pp);
     }
     $('lista').replaceChildren(...linhas);
   }
 
-  function linha(c, pos, idx, g) {
+  function linha(c, pos, idx, completo) {
     const d = document.createElement('div');
-    d.className = 'rk' + (g === 1 ? ' inapto' : g === 2 ? ' incompleto' : '');
+    d.className = 'rk' + (completo ? '' : ' incompleto');
     const ps = document.createElement('div'); ps.className = 'pos'; ps.textContent = pos;
     const meio = document.createElement('div'); meio.style.minWidth = '0';
     const nm = document.createElement('div'); nm.className = 'nm';
     nm.textContent = fmtNum(c.num) + ' ' + c.nome + ' ';
     const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = c.prova;
     nm.appendChild(bd);
+    if (apto(c)) { nm.append(' '); nm.appendChild(selo()); }
     const det = document.createElement('div'); det.className = 'det';
-    const feitas = c.provas.filter((p) => p.feito);
-    if (idx !== null && g === 2) det.textContent = 'Ainda não fez esta prova';
+    if (idx !== null && !completo) det.textContent = 'Ainda não fez este exercício';
     else {
-      feitas.forEach((p, k) => {
+      const feitas = c.provas.filter((x) => x.feito);
+      feitas.forEach((x, k) => {
         if (k) det.append(' · ');
         const s = document.createElement('span');
-        s.textContent = curto(nomeCampo(c, p.campo)) + ' ' + p.texto;
-        if (!p.apto) { s.className = 'abaixo'; s.textContent += ' ✗'; }
+        s.textContent = curto(nomeCampo(c, x.campo)) + ' ' + x.texto + ' (' + fmtPts(x.pontos) + ')';
+        if (!x.apto) s.className = 'abaixo';
         det.appendChild(s);
       });
       if (idx === null && c.faltam) det.append((feitas.length ? ' · ' : '') + 'falta' + (c.faltam > 1 ? 'm ' : ' ') + c.faltam);
     }
     meio.append(nm, det);
     const pts = document.createElement('div'); pts.className = 'pts';
-    if (idx !== null && g === 2) pts.textContent = '—';
+    if (idx !== null && !completo) pts.textContent = '—';
     else {
-      pts.textContent = fmtPts(idx === null ? c.total : provaDe(c, idx).pontos);
-      const sm = document.createElement('small');
-      sm.textContent = 'pts · ' + (idx === null ? (g === 0 ? 'apto' : g === 1 ? 'inapto' : 'parcial') : (provaDe(c, idx).apto ? 'apto' : 'inapto'));
+      pts.textContent = fmtPts(idx === null ? soma(c) : provaDe(c, idx).pontos);
+      const sm = document.createElement('small'); sm.textContent = completo ? 'pts' : 'parcial';
       pts.appendChild(sm);
     }
     d.append(ps, meio, pts);

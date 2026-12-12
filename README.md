@@ -49,10 +49,12 @@ Depois disso o `iniciar.bat` abre o túnel sozinho e mostra o link `https://xxxx
 | Barra | 4 repetições | 15 s de isometria |
 | Corrida 12 min | 2200 m | 1900 m |
 
-- Cada prova é **apta** se bater o mínimo. Apto no TAF = apto nas 4.
-- O índice mínimo do edital vale **100 pontos** em cada prova (ex.: 25 meio-sugados no masculino, 20 no feminino). Pontos = `resultado ÷ mínimo × 100`. Na corrida por tempo: `12:00 ÷ tempo até a distância mínima`.
-- Nota final: média dos pontos das 4 provas. Todo mundo recebe posição: aptos pela nota, depois inaptos, depois quem não terminou.
-- A tela de ranking tem um botão **Regras** que explica tudo isso para os candidatos.
+- Cada exercício vale **100 pontos** quando o candidato faz exatamente o mínimo do edital: `pontos = marca ÷ meta × 100`. Abaixo da meta ganha menos de 100, acima ganha bônus proporcional. Corrida lançada como tempo: `12:00 ÷ tempo × 100`.
+- Nota final: **soma** dos 4 exercícios (400 = bateu as 4 metas no limite).
+- Ranking pela soma, todo mundo entra. Empate: mais pontos na corrida. Quem não terminou fica no fim, com a soma parcial.
+- Selo **✓ apto** para quem fez 100 ou mais em todos (no edital real, ficar abaixo em um elimina).
+- Exemplo masculino: 20 meio-sugados (80), 35 abdominais (100), 5 barras (125), 2000 m (90,9) = 395,9 pontos.
+- A tela de ranking tem um botão **Regras** com tudo isso e os exemplos.
 
 ## Provas
 

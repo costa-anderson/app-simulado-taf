@@ -140,7 +140,7 @@ function ranking() {
         };
       });
       const feitas = provas.filter((p) => p.feito);
-      const total = feitas.length ? Math.round((feitas.reduce((s, p) => s + p.pontos, 0) / feitas.length) * 10) / 10 : 0;
+      const total = Math.round(feitas.reduce((s, p) => s + p.pontos, 0) * 10) / 10; // soma: 400 = os 4 índices exatos
       const faltam = provas.length - feitas.length;
       const reprovadas = feitas.filter((p) => !p.apto).length;
       lista.push({ num: c.num, nome: c.nome, sexo: c.sexo, prova, total, faltam, reprovadas, apto: faltam === 0 && reprovadas === 0, provas });

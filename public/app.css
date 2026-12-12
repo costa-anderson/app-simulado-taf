@@ -195,3 +195,5 @@ th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align:
 th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; cursor: pointer; user-select: none; }
 td.v { font-variant-numeric: tabular-nums; font-weight: 800; }
 .barra-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.selo { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); vertical-align: 2px; white-space: nowrap; }
+.dlg-corpo li.abaixo { color: var(--danger); }
